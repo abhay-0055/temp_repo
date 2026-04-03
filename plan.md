@@ -24,12 +24,12 @@ Use `/clear` between sessions. Reference only the files listed under each sessio
 ## Phase 2 — Authentication
 **Session files:** `@docs/features/auth.md` `@docs/data-models.md`
 
-- [ ] Login form renderer (email + password)
-- [ ] Main process IPC handler validates credentials against `users` table using bcrypt
-- [ ] On success: role returned, in-memory session established, renderer routed to Dashboard stub
-- [ ] On failure: error message returned to renderer
-- [ ] IPC handlers for role-gated features guarded (guest-list, settings reject calls without valid session)
-- [ ] Developer CLI seed script (`src/scripts/seed-admin.ts`) creates initial Admin account with hashed password
+- [x] Login form renderer (email + password)
+- [x] Main process IPC handler validates credentials against `users` table using bcrypt
+- [x] On success: role returned, in-memory session established, renderer routed to Dashboard stub
+- [x] On failure: error message returned to renderer
+- [x] IPC handlers for role-gated features guarded (guest-list, settings reject calls without valid session)
+- [x] Developer CLI seed script (`src/scripts/seed-admin.ts`) creates initial Admin account with hashed password
 
 ---
 
