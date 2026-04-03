@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768" viewBox="0 0 1024 768">
+  <rect width="1024" height="768" fill="#0f172a"/>
+
+  <text x="512" y="72" text-anchor="middle" font-family="Arial" font-size="34" font-weight="700" fill="#f8fafc">Your Video Is Ready</text>
+  <text x="512" y="104" text-anchor="middle" font-family="Arial" font-size="18" fill="#93c5fd">Preview on kiosk + delivery status on WhatsApp</text>
+
+  <rect x="132" y="142" width="760" height="428" rx="18" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <rect x="170" y="178" width="684" height="356" rx="12" fill="#020617" stroke="#0ea5e9"/>
+  <polygon points="480,298 480,420 600,359" fill="#38bdf8"/>
+  <text x="512" y="470" text-anchor="middle" font-family="Arial" font-size="16" fill="#64748b">Processed clip with logos + music</text>
+
+  <rect x="132" y="594" width="370" height="96" rx="12" fill="#052e16" stroke="#16a34a" stroke-width="2"/>
+  <text x="317" y="632" text-anchor="middle" font-family="Arial" font-size="22" font-weight="700" fill="#86efac">Delivered</text>
+  <text x="317" y="660" text-anchor="middle" font-family="Arial" font-size="15" fill="#bbf7d0">WhatsApp sent successfully</text>
+
+  <rect x="522" y="594" width="370" height="96" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+  <text x="707" y="632" text-anchor="middle" font-family="Arial" font-size="20" font-weight="700" fill="#f8fafc">Auto reset in 8s</text>
+  <text x="707" y="660" text-anchor="middle" font-family="Arial" font-size="15" fill="#cbd5e1">Returning to QR Home screen</text>
+</svg>

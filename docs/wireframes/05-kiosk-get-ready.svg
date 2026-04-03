@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768" viewBox="0 0 1024 768">
+  <rect width="1024" height="768" fill="#0b1220"/>
+  <rect x="24" y="24" width="976" height="720" rx="28" fill="#111827" stroke="#1f2937" stroke-width="2"/>
+
+  <text x="512" y="156" text-anchor="middle" font-family="Arial" font-size="64" font-weight="700" fill="#f8fafc">Get Ready!</text>
+  <text x="512" y="196" text-anchor="middle" font-family="Arial" font-size="24" fill="#cbd5e1">Stand in the spot.</text>
+
+  <rect x="232" y="236" width="560" height="340" rx="18" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <text x="512" y="268" text-anchor="middle" font-family="Arial" font-size="14" fill="#64748b">Sample spot diagram (replace with final image later)</text>
+
+  <rect x="272" y="302" width="210" height="220" rx="14" fill="#1f2937" stroke="#475569"/>
+  <text x="377" y="418" text-anchor="middle" font-family="Arial" font-size="16" fill="#94a3b8">Robot Base</text>
+
+  <line x1="482" y1="412" x2="612" y2="412" stroke="#64748b" stroke-width="3" stroke-dasharray="8 8"/>
+
+  <ellipse cx="662" cy="412" rx="86" ry="46" fill="#082f49" stroke="#22d3ee" stroke-width="3"/>
+  <ellipse cx="662" cy="412" rx="58" ry="30" fill="#0ea5e9" opacity="0.35"/>
+  <text x="662" y="418" text-anchor="middle" font-family="Arial" font-size="20" font-weight="700" fill="#e0f2fe">SPOT</text>
+
+  <text x="662" y="470" text-anchor="middle" font-family="Arial" font-size="15" fill="#93c5fd">Stand here for recording</text>
+
+  <text x="512" y="706" text-anchor="middle" font-family="Arial" font-size="16" fill="#64748b">Tip: Hold your pose until recording begins.</text>
+</svg>

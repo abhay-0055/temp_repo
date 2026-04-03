@@ -1,0 +1,71 @@
+/**
+ * IPC channel name constants shared between main and renderer processes.
+ * All channels use kebab-case namespaced by domain.
+ */
+
+export const IpcChannels = {
+  // --- Session lifecycle ---
+  SESSION_STARTED:          'session:started',
+  SESSION_ENDED:            'session:ended',
+  SESSION_BUSY_STATE:       'session:busy-state',
+
+  // --- Kiosk window control ---
+  KIOSK_OPEN:               'kiosk:open',
+  KIOSK_CLOSE:              'kiosk:close',
+  KIOSK_SCREEN_CHANGE:      'kiosk:screen-change',   // main → kiosk renderer
+  KIOSK_MOVEMENT_PREVIEW:   'kiosk:movement-preview',
+  KIOSK_COUNTDOWN_START:    'kiosk:countdown-start',
+  KIOSK_RECORDING_START:    'kiosk:recording-start',
+  KIOSK_VIDEO_PREVIEW:      'kiosk:video-preview',
+
+  // --- Activity log ---
+  LOG_ENTRY:                'log:entry',             // main → renderer (broadcast)
+
+  // --- Hardware status ---
+  HW_STATUS_UPDATE:         'hw:status-update',      // main → renderer
+
+  // --- Auth ---
+  AUTH_LOGIN:               'auth:login',
+  AUTH_LOGOUT:              'auth:logout',
+  AUTH_GET_SESSION:         'auth:get-session',
+
+  // --- Events (admin) ---
+  EVENTS_LIST:              'events:list',
+  EVENTS_CREATE:            'events:create',
+  EVENTS_UPDATE:            'events:update',
+  EVENTS_DELETE:            'events:delete',
+  EVENTS_SET_ACTIVE:        'events:set-active',
+
+  // --- Movements (admin) ---
+  MOVEMENTS_LIST:           'movements:list',
+  MOVEMENTS_CREATE:         'movements:create',
+  MOVEMENTS_UPDATE:         'movements:update',
+  MOVEMENTS_DELETE:         'movements:delete',
+
+  // --- Guest sessions (admin/operator) ---
+  GUEST_SESSIONS_LIST:      'guest-sessions:list',
+  GUEST_SESSIONS_RESEND:    'guest-sessions:resend',
+  GUEST_SESSIONS_EXPORT_PDF:'guest-sessions:export-pdf',
+
+  // --- Operators (admin) ---
+  OPERATORS_LIST:           'operators:list',
+  OPERATORS_CREATE:         'operators:create',
+  OPERATORS_UPDATE:         'operators:update',
+  OPERATORS_DEACTIVATE:     'operators:deactivate',
+
+  // --- Settings: WhatsApp / ngrok credentials ---
+  WA_CONFIG_GET:            'wa-config:get',
+  WA_CONFIG_SAVE:           'wa-config:save',
+
+  // --- Asset uploads ---
+  ASSET_UPLOAD_LOGO:        'asset:upload-logo',
+  ASSET_UPLOAD_MUSIC:       'asset:upload-music',
+  ASSET_UPLOAD_MOVEMENT_PREVIEW: 'asset:upload-movement-preview',
+
+  // --- ngrok tunnel ---
+  NGROK_STATUS:             'ngrok:status',
+  NGROK_START:              'ngrok:start',
+  NGROK_STOP:               'ngrok:stop',
+} as const;
+
+export type IpcChannel = typeof IpcChannels[keyof typeof IpcChannels];

@@ -1,0 +1,29 @@
+{
+  "name": "videobooth",
+  "version": "0.1.0",
+  "description": "Robot arm-powered cinematic video booth kiosk app",
+  "main": "dist/main/index.js",
+  "scripts": {
+    "dev": "tsc --watch & sleep 3 && npm run copy-assets && electron dist/main/index.js",
+    "build": "tsc && npm run copy-assets",
+    "copy-assets": "mkdir -p dist/renderer/operator dist/renderer/kiosk && cp src/renderer/operator/index.html dist/renderer/operator/index.html && cp src/renderer/kiosk/index.html dist/renderer/kiosk/index.html",
+    "postinstall": "electron-rebuild",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@ngrok/ngrok": "^1.4.1",
+    "bcrypt": "^5.1.1",
+    "better-sqlite3": "^9.6.0",
+    "express": "^4.19.2",
+    "serialport": "^12.0.0"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.0.3",
+    "@types/bcrypt": "^5.0.2",
+    "@types/better-sqlite3": "^7.6.10",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.12.12",
+    "electron": "^30.0.0",
+    "typescript": "^5.4.5"
+  }
+}

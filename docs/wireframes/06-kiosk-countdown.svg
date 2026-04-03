@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768" viewBox="0 0 1024 768">
+  <rect width="1024" height="768" fill="#020617"/>
+  <rect x="0" y="0" width="1024" height="100" fill="#0f172a"/>
+  <text x="512" y="62" text-anchor="middle" font-family="Arial" font-size="24" fill="#93c5fd">Kiosk Window - Countdown</text>
+
+  <text x="512" y="186" text-anchor="middle" font-family="Arial" font-size="44" font-weight="700" fill="#f8fafc">Recording starts in</text>
+
+  <circle cx="512" cy="400" r="176" fill="#0b1220" stroke="#0ea5e9" stroke-width="12"/>
+  <circle cx="512" cy="400" r="136" fill="#111827" stroke="#1f2937" stroke-width="2"/>
+  <text x="512" y="436" text-anchor="middle" font-family="Arial" font-size="140" font-weight="700" fill="#38bdf8">3</text>
+
+  <rect x="332" y="604" width="360" height="48" rx="10" fill="#082f49" stroke="#0369a1" stroke-width="2"/>
+  <text x="512" y="634" text-anchor="middle" font-family="Arial" font-size="20" fill="#e0f2fe">Robot arm and camera are syncing...</text>
+
+  <text x="512" y="714" text-anchor="middle" font-family="Arial" font-size="16" fill="#64748b">Auto-transition: 3, 2, 1, Recording</text>
+</svg>
