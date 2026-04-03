@@ -10,7 +10,7 @@ Check off phases as they complete. Note any deviations, blockers, or decisions m
 | Phase | Description | Status |
 |---|---|---|
 | 1 | Project Scaffold | ✅ Complete |
-| 2 | Authentication | ⬜ Not started |
+| 2 | Authentication | ✅ Complete |
 | 3 | Dashboard, Activity Log & Hardware Status | ⬜ Not started |
 | 4 | Kiosk Window UI Shell | ⬜ Not started |
 | 5 | ADB Camera Control | ⬜ Not started |
@@ -55,10 +55,16 @@ Status key: ⬜ Not started · 🔄 In progress · ✅ Complete · ⚠️ Blocke
 ---
 
 ### Phase 2 — Authentication
-- Date:
-- Outcome:
+- Date: 2026-04-03
+- Outcome: ✅ Complete. Login form, bcrypt credential validation, in-memory session store, IPC handlers, contextBridge bridge, and seed-admin CLI all implemented. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
-- Blockers:
+  - `tsconfig.json` lib extended with `"DOM"` to support renderer script types — main process code is unaffected.
+  - `src/renderer/operator/login.ts` is script-mode TypeScript (no imports/exports) so it compiles to plain browser JS without a CommonJS wrapper, allowing `script-src 'self'` CSP to remain without `unsafe-inline`.
+  - Session tokens are UUID v4 strings held in a `Map<string, Session>` in the main process; the renderer holds its token in a module-level variable (lost on reload, which is correct — no persistent sessions between launches).
+  - `requireSession()` / `requireRole()` exported from `auth.ts` for use by role-gated IPC handlers in future phases.
+  - Dashboard is a stub (name + role badge + logout button) — full dashboard UI deferred to Phase 3.
+  - `seed-admin` script resolves the Electron `userData` DB path per platform without importing Electron (since it runs as a plain Node process).
+- Blockers: None
 
 ---
 

@@ -3,6 +3,12 @@ import * as path from 'path';
 import { initDb } from './services/db';
 import { logger } from './services/logger';
 import { startWebhookServer } from './services/webhook-server';
+import { registerIpcHandlers } from './ipc';
+
+// Set app name before anything reads getPath('userData'), so the path is
+// ~/.config/videobooth/ rather than ~/.config/Electron/ when launched via
+// `npx electron dist/main/index.js` during development.
+app.name = 'videobooth';
 
 const MODULE = 'Main';
 const PRELOAD_PATH = path.join(__dirname, 'preload.js');
@@ -24,6 +30,7 @@ function createOperatorWindow(): BrowserWindow {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: false,
       preload: PRELOAD_PATH,
     },
   });
@@ -47,6 +54,7 @@ function createKioskWindow(): BrowserWindow {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: false,
       preload: PRELOAD_PATH,
     },
   });
@@ -67,6 +75,8 @@ function createKioskWindow(): BrowserWindow {
 async function onReady(): Promise<void> {
   logger.init();
   logger.info(MODULE, 'App ready — initialising services');
+
+  registerIpcHandlers();
 
   try {
     initDb();

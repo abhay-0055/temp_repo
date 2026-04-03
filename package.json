@@ -8,7 +8,8 @@
     "build": "tsc && npm run copy-assets",
     "copy-assets": "mkdir -p dist/renderer/operator dist/renderer/kiosk && cp src/renderer/operator/index.html dist/renderer/operator/index.html && cp src/renderer/kiosk/index.html dist/renderer/kiosk/index.html",
     "postinstall": "electron-rebuild",
-    "test": "jest"
+    "test": "jest",
+    "seed-admin": "tsc && electron dist/scripts/seed-admin.js"
   },
   "dependencies": {
     "@ngrok/ngrok": "^1.4.1",

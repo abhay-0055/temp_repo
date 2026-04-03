@@ -5,9 +5,201 @@
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
   <title>VideoBooth — Operator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f0f0f;
+      color: #e5e5e5;
+      height: 100vh;
+    }
+
+    /* ---------- Login view ---------- */
+    #login-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      gap: 0;
+    }
+
+    .login-card {
+      background: #1a1a1a;
+      border: 1px solid #2e2e2e;
+      border-radius: 12px;
+      padding: 40px 48px;
+      width: 380px;
+    }
+
+    .login-card h1 {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .login-card .subtitle {
+      font-size: 13px;
+      color: #777;
+      margin-bottom: 32px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #aaa;
+    }
+
+    .field input {
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e5e5e5;
+      font-size: 14px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input:focus { border-color: #555; }
+
+    #login-error {
+      display: none;
+      background: #2a1010;
+      border: 1px solid #6b2020;
+      border-radius: 6px;
+      color: #f87171;
+      font-size: 13px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+
+    #login-btn {
+      width: 100%;
+      background: #2563eb;
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 11px;
+      transition: background 0.15s;
+    }
+
+    #login-btn:hover:not(:disabled) { background: #1d4ed8; }
+    #login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ---------- Dashboard view ---------- */
+    #dashboard-view {
+      display: none;
+      height: 100vh;
+    }
+
+    .dash-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1a1a1a;
+      border-bottom: 1px solid #2e2e2e;
+      padding: 14px 24px;
+    }
+
+    .dash-topbar .app-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .dash-topbar .user-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    .dash-topbar .user-info .role-badge {
+      background: #1e3a5f;
+      border: 1px solid #2563eb;
+      border-radius: 4px;
+      color: #60a5fa;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 2px 8px;
+      text-transform: uppercase;
+    }
+
+    #logout-btn {
+      background: transparent;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 5px 12px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    #logout-btn:hover { border-color: #555; color: #e5e5e5; }
+
+    .dash-body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: calc(100vh - 53px);
+      color: #444;
+      font-size: 14px;
+    }
+  </style>
 </head>
 <body>
-  <h1>Operator / Admin Window</h1>
-  <p>Dashboard · Guest List · Settings</p>
+
+  <!-- Login view -->
+  <div id="login-view">
+    <div class="login-card">
+      <h1>VideoBooth</h1>
+      <p class="subtitle">Sign in to the operator dashboard</p>
+
+      <div id="login-error"></div>
+
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" type="text" autocomplete="username" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" />
+        </div>
+        <button id="login-btn" type="submit">Login to Dashboard</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dashboard stub (shown after login) -->
+  <div id="dashboard-view">
+    <div class="dash-topbar">
+      <span class="app-name">VideoBooth</span>
+      <div class="user-info">
+        <span id="dash-name"></span>
+        <span class="role-badge" id="dash-role"></span>
+        <button id="logout-btn">Log out</button>
+      </div>
+    </div>
+    <div class="dash-body">Dashboard coming soon</div>
+  </div>
+
+  <script src="login.js"></script>
 </body>
 </html>

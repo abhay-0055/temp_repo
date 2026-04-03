@@ -68,6 +68,17 @@ export interface GuestSession {
   updatedAt: string;
 }
 
+export type LoginResult =
+  | { success: true; token: string; name: string; username: string; role: UserRole }
+  | { success: false; error: string };
+
+export interface SessionInfo {
+  userId: number;
+  name: string;
+  username: string;
+  role: UserRole;
+}
+
 export type HardwareStatus = 'connected' | 'disconnected' | 'error';
 
 export interface HardwareStatusUpdate {
