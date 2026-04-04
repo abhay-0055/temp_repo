@@ -86,3 +86,61 @@ export interface HardwareStatusUpdate {
   esp32: HardwareStatus;
   ngrok: HardwareStatus;
 }
+
+export interface SessionCounts {
+  total: number;
+  delivered: number;
+  failed: number;
+  pending: number;
+}
+
+/** Compact event summary used by the Dashboard (avoids shipping full raw DB row). */
+export interface ActiveEventInfo {
+  id: number;
+  name: string;
+  isActive: boolean;
+  recordingDurationS: number;
+  slowMotionFactor: number;
+  repeatGuestAllowed: boolean;
+  logo1: boolean;
+  logo2: boolean;
+  logo3: boolean;
+  hasMusic: boolean;
+  movementNames: string[];
+}
+
+export interface DashboardData {
+  activeEvent: ActiveEventInfo | null;
+  sessionCounts: SessionCounts;
+  hardwareStatus: HardwareStatusUpdate;
+}
+
+// ---------------------------------------------------------------------------
+// Kiosk IPC payload types (main → kiosk renderer)
+// ---------------------------------------------------------------------------
+
+export interface KioskMovementItem {
+  id: number;
+  name: string;
+  durationS: number | null;
+  previewAssetPath: string | null;
+}
+
+export interface KioskMovementPreviewPayload {
+  movements: KioskMovementItem[];
+}
+
+export interface KioskCountdownStartPayload {
+  movementName: string;
+}
+
+export interface KioskRecordingStartPayload {
+  durationS: number;
+}
+
+export interface KioskVideoPreviewPayload {
+  videoPath: string;
+  guestName: string;
+  deliveryStatus: 'success' | 'error';
+  errorMessage?: string;
+}

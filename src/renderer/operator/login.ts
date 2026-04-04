@@ -89,6 +89,13 @@ async function handleLogin(e: Event): Promise<void> {
       el('dash-name').textContent = result.name;
       el('dash-role').textContent = result.role.charAt(0).toUpperCase() + result.role.slice(1);
       showView('dashboard');
+      // Initialise dashboard data + live listeners (defined in dashboard.ts).
+      // Accessed via any to avoid a cross-file interface conflict in script mode.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const initDashboard = (window as any).initDashboard as (() => Promise<void>) | undefined;
+      if (typeof initDashboard === 'function') {
+        void initDashboard();
+      }
     } else {
       setError(result.error);
     }
@@ -101,6 +108,11 @@ async function handleLogin(e: Event): Promise<void> {
 }
 
 async function handleLogout(): Promise<void> {
+  // Close the kiosk window before ending the session so it is never left open
+  // without an active operator. Fire-and-forget — logout proceeds regardless.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  void (window as any).videobooth?.dashboard?.closeKiosk?.();
+
   if (sessionToken) {
     await window.videobooth.auth.logout(sessionToken);
     sessionToken = null;

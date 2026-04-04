@@ -36,28 +36,28 @@ Use `/clear` between sessions. Reference only the files listed under each sessio
 ## Phase 3 — Dashboard, Activity Log & Hardware Status
 **Session files:** `@docs/features/dashboard.md` `@docs/features/hardware-control.md` `@docs/integrations.md` `@docs/wireframes/02-dashboard.svg`
 
-- [ ] Dashboard renderer UI (current event banner, event details panel, sessions-today counters, activity log feed, hardware status indicators, Open Kiosk button)
-- [ ] Activity logger service: broadcasts log entries via IPC to Dashboard within 1 second; writes to rotating log file on disk
-- [ ] Hardware status polling: ADB + ESP32 polled every 3 seconds from main process, broadcast via IPC
-- [ ] Open Kiosk button: opens KioskWindow, disables while open, re-enables on close
-- [ ] Dashboard fully read-only — Open Kiosk button is the only interactive control
+- [x] Dashboard renderer UI (current event banner, event details panel, sessions-today counters, activity log feed, hardware status indicators, Open Kiosk button)
+- [x] Activity logger service: broadcasts log entries via IPC to Dashboard within 1 second; writes to rotating log file on disk
+- [x] Hardware status polling: ADB + ESP32 + ngrok polled every 3 seconds from main process, broadcast via IPC
+- [x] Open Kiosk button: opens KioskWindow, disables while open, re-enables on close
+- [x] Dashboard fully read-only — Open Kiosk button is the only interactive control
 
 ---
 
 ## Phase 4 — Kiosk Window UI Shell
 **Session files:** `@docs/features/kiosk-window.md` `@docs/wireframes/03-kiosk-qr-home.svg` `@docs/wireframes/04-kiosk-movement-preview.svg` `@docs/wireframes/05-kiosk-get-ready.svg` `@docs/wireframes/06-kiosk-countdown.svg` `@docs/wireframes/07-kiosk-recording.svg` `@docs/wireframes/08-kiosk-video-preview.svg`
 
-- [ ] 5-screen state machine driven by IPC events
-- [ ] Screen 1: QR Home Screen
-- [ ] Screen 2: Movement Preview Screen (movement cards with looping preview assets)
-- [ ] Screen 3: Get Ready + Countdown Screen (spot diagram → 3→2→1)
-- [ ] Screen 4: Recording Indicator (REC badge, elapsed/remaining time)
-- [ ] Screen 5: Video Preview & Confirmation (video playback + delivery status overlay)
-- [ ] Screen transitions within 500ms of IPC event
-- [ ] Delivery status overlay appears immediately on result, independent of video playback position
-- [ ] Auto-resets to QR Home after session completes
-- [ ] Full-screen capable
-- [ ] All 5 screens visually testable with hardcoded stub IPC events
+- [x] 5-screen state machine driven by IPC events
+- [x] Screen 1: QR Home Screen
+- [x] Screen 2: Movement Preview Screen (movement cards with looping preview assets)
+- [x] Screen 3: Get Ready + Countdown Screen (spot diagram → 3→2→1)
+- [x] Screen 4: Recording Indicator (REC badge, elapsed/remaining time)
+- [x] Screen 5: Video Preview & Confirmation (video playback + delivery status overlay)
+- [x] Screen transitions within 500ms of IPC event
+- [x] Delivery status overlay appears immediately on result, independent of video playback position
+- [x] Auto-resets to QR Home after session completes
+- [x] Full-screen capable
+- [x] All 5 screens visually testable with hardcoded stub IPC events
 
 ---
 

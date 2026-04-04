@@ -11,8 +11,8 @@ Check off phases as they complete. Note any deviations, blockers, or decisions m
 |---|---|---|
 | 1 | Project Scaffold | ✅ Complete |
 | 2 | Authentication | ✅ Complete |
-| 3 | Dashboard, Activity Log & Hardware Status | ⬜ Not started |
-| 4 | Kiosk Window UI Shell | ⬜ Not started |
+| 3 | Dashboard, Activity Log & Hardware Status | ✅ Complete |
+| 4 | Kiosk Window UI Shell | ✅ Complete |
 | 5 | ADB Camera Control | ⬜ Not started |
 | 6 | ESP32 Robot Arm Control | ⬜ Not started |
 | 7 | FFmpeg Video Pipeline | ⬜ Not started |
@@ -69,18 +69,33 @@ Status key: ⬜ Not started · 🔄 In progress · ✅ Complete · ⚠️ Blocke
 ---
 
 ### Phase 3 — Dashboard, Activity Log & Hardware Status
-- Date:
-- Outcome:
+- Date: 2026-04-04
+- Outcome: ✅ Complete. Full dashboard UI, live activity log feed, hardware status polling, and Open Kiosk button all implemented. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
-- Blockers:
+  - Added `src/main/windows.ts` to hold window factories and references — required to avoid a circular import between `src/main/index.ts` (which calls `registerIpcHandlers()`) and `src/main/ipc/dashboard.ts` (which needs to call `getOrCreateKioskWindow()`).
+  - `src/main/index.ts` no longer creates the KioskWindow at startup; it is created on demand when the operator clicks "Open Kiosk Window" (KIOSK_OPEN IPC handler). The KIOSK_CLOSED broadcast is emitted from within `createKioskWindow()`'s `closed` event handler so it always fires regardless of how the window is closed.
+  - Hardware status polling includes ngrok (HTTP GET to `http://127.0.0.1:4040/api/tunnels`) in addition to ADB and ESP32 — all three match the Hardware Status Indicators spec in FR-20.
+  - ESP32 check uses `serialport.SerialPort.list()` and filters for USB serial port paths (`ttyUSB*`, `ttyACM*`, `COM*`, `cu.usb*`). Since the port configuration Settings UI is a future phase (Phase 6/13), any USB serial device presence is treated as "connected" — acceptable for a single-device kiosk environment.
+  - `DashboardData` returned by `DASHBOARD_GET_DATA` includes the latest hardware status snapshot from `getLastHardwareStatus()` so the UI populates immediately on login without waiting for the next 3-second poll.
+  - `src/renderer/operator/dashboard.ts` is script-mode TypeScript (no imports/exports). The `Window.videobooth` interface is declared only in `login.ts`; `dashboard.ts` uses a local `DashboardBridge` type + `(window as any)` cast to avoid a TS2717 interface merge conflict between the two script-mode files.
+  - Added `SessionCounts`, `ActiveEventInfo`, `DashboardData` to `src/shared/types.ts` and `DASHBOARD_GET_DATA` + `KIOSK_CLOSED` channels to `src/shared/ipc-channels.ts`.
+- Blockers: None
 
 ---
 
 ### Phase 4 — Kiosk Window UI Shell
-- Date:
-- Outcome:
+- Date: 2026-04-04
+- Outcome: ✅ Complete. Full 5-screen kiosk state machine implemented with CSS transitions, dev overlay for visual testing, and IPC listener architecture wired up. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
-- Blockers:
+  - Screens are implemented as 6 fixed-position `<div>` elements controlled by an `active` CSS class; transitions use a 150ms opacity fade (well under the 500ms NFR-P-02 requirement). Get Ready and Countdown are separate screens driven by the same `KIOSK_COUNTDOWN_START` event — Get Ready auto-advances to Countdown after 3 s.
+  - `KioskMovementPreviewPayload`, `KioskCountdownStartPayload`, `KioskRecordingStartPayload`, and `KioskVideoPreviewPayload` added to `src/shared/types.ts` to type the main→kiosk IPC payloads.
+  - A `kiosk` namespace added to the contextBridge in `preload.ts` (`onMovementPreview`, `onCountdownStart`, `onRecordingStart`, `onVideoPreview`) so the kiosk renderer can subscribe to main-process IPC events without Node access.
+  - `kiosk.ts` is script-mode TypeScript (no imports/exports), consistent with the existing `login.ts` / `dashboard.ts` pattern. Utility functions prefixed with `kiosk` (`kioskEl`, `kioskEscapeHtml`, `kioskEscapeAttr`) to avoid duplicate-declaration conflicts in the shared global scope.
+  - A dev overlay (toggle with backtick key) exposes 6 buttons to jump to any screen with hardcoded stub data — satisfies the "all 5 screens visually testable" checklist item without any real IPC wiring.
+  - Delivery status badge (FR-10) is set immediately inside `showVideoPreview()` before starting the auto-reset countdown, so it is independent of video element `play()` state.
+  - Video element's `display: none` / placeholder swap handles the no-video-path case gracefully for the stub phase; `play()` errors are caught and suppressed as non-fatal.
+  - CSP extended with `media-src 'self' blob: file:` and `img-src 'self' blob: file: data:` to support video playback and movement preview GIF/MP4 assets when they are wired in later phases.
+- Blockers: None
 
 ---
 

@@ -18,11 +18,17 @@ export const IpcChannels = {
   KIOSK_RECORDING_START:    'kiosk:recording-start',
   KIOSK_VIDEO_PREVIEW:      'kiosk:video-preview',
 
+  // --- Dashboard data ---
+  DASHBOARD_GET_DATA:       'dashboard:get-data',    // renderer → main (invoke)
+
   // --- Activity log ---
   LOG_ENTRY:                'log:entry',             // main → renderer (broadcast)
 
   // --- Hardware status ---
   HW_STATUS_UPDATE:         'hw:status-update',      // main → renderer
+
+  // --- Kiosk closed notification ---
+  KIOSK_CLOSED:             'kiosk:closed',          // main → operator renderer
 
   // --- Auth ---
   AUTH_LOGIN:               'auth:login',

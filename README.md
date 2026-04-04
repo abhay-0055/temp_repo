@@ -2,7 +2,7 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 2 (Authentication):** Login form is live in the Operator window. Credentials are validated against the local SQLite `users` table using bcrypt (cost 12). On success an in-memory session token is issued and the renderer switches to a dashboard stub showing the user's name and role. All role-gated IPC handlers can be guarded via `requireSession()` / `requireRole()` from `src/main/services/auth.ts`. Use `npm run seed-admin` to create the first Admin account before launching.
+> **Current state — Phase 4 (Kiosk Window UI Shell):** The full operator dashboard and the complete 5-screen kiosk UI are both live. Click "Open Kiosk Window" to launch the kiosk. Press **`` ` ``** (backtick) inside the kiosk window to open the dev overlay, then use the numbered buttons to jump to any screen: QR Home, Movement Preview, Get Ready → Countdown, Recording Indicator, and Video Preview (success or error). All screen transitions are under 200 ms. IPC listener hooks are wired up and ready for Phase 9 session orchestration.
 
 ## Prerequisites
 
@@ -52,21 +52,27 @@ npx electron dist/main/index.js
 ```
 src/
   main/
-    index.ts              — app entry: creates OperatorWindow, lazy KioskWindow
-    preload.ts            — contextBridge: exposes window.videobooth.auth.*
+    index.ts              — app entry: creates OperatorWindow, starts hardware polling
+    windows.ts            — BrowserWindow factories + references (avoids circular imports)
+    preload.ts            — contextBridge: exposes window.videobooth.auth.* + dashboard.* + kiosk.*
     services/
       db.ts               — SQLite init, full 6-table schema
-      logger.ts           — structured logger (file rotation + IPC broadcast)
+      logger.ts           — structured logger (file rotation + IPC broadcast to all windows)
+      hardware-status.ts  — ADB / ESP32 / ngrok polling every 3 s; broadcasts HW_STATUS_UPDATE
       webhook-server.ts   — Express on :3000, GET/POST /webhook stubs
       auth.ts             — bcrypt login, in-memory session store, requireSession/requireRole guards
     ipc/
       index.ts            — registers all IPC handlers
-      auth.ts             — auth:login, auth:logout, auth:get-session handlers
+      auth.ts             — auth:login, auth:logout, auth:get-session
+      dashboard.ts        — dashboard:get-data, kiosk:open
   renderer/
     operator/
-      index.html          — login form + dashboard stub
-      login.ts            — renderer auth script (script-mode TS → plain browser JS)
-    kiosk/index.html      — stub
+      index.html          — login form + full dashboard UI
+      login.ts            — renderer auth script (script-mode TS)
+      dashboard.ts        — dashboard renderer: event details, hw status, activity log, kiosk btn
+    kiosk/
+      index.html          — full 5-screen kiosk UI (QR Home → Movement Preview → Get Ready → Countdown → Recording → Video Preview)
+      kiosk.ts            — state machine: IPC listeners + dev overlay (backtick to toggle)
   shared/
     ipc-channels.ts       — all IPC channel name constants
     types.ts              — shared TypeScript interfaces
