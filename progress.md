@@ -14,7 +14,7 @@ Check off phases as they complete. Note any deviations, blockers, or decisions m
 | 3 | Dashboard, Activity Log & Hardware Status | ✅ Complete |
 | 4 | Kiosk Window UI Shell | ✅ Complete |
 | 5 | ADB Camera Control | ✅ Complete |
-| 6 | ESP32 Robot Arm Control | ⬜ Not started |
+| 6 | ESP32 Robot Arm Control | ✅ Complete |
 | 7 | FFmpeg Video Pipeline | ⬜ Not started |
 | 8 | WhatsApp Integration | ⬜ Not started |
 | 9 | Session State Machine & Guest Flow | ⬜ Not started |
@@ -114,10 +114,15 @@ Status key: ⬜ Not started · 🔄 In progress · ✅ Complete · ⚠️ Blocke
 ---
 
 ### Phase 6 — ESP32 Robot Arm Control
-- Date:
-- Outcome:
+- Date: 2026-04-05
+- Outcome: ✅ Complete. `src/main/services/esp32-controller.ts` implemented with `sendCommand()`, `closeEsp32Port()`, and `getConfiguredPortPath()`. `esp32_config` table added to DB schema. Hardware status poller updated. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
-- Blockers:
+  - Added `esp32_config` single-row table to `db.ts` schema (`port_path TEXT DEFAULT ''`, `baud_rate INTEGER DEFAULT 115200`) — the data models doc did not define this table, but the spec requires port/baud to be persisted in SQLite settings; this is the natural home for it, consistent with the `whatsapp_config` pattern.
+  - `SerialPort` instance is kept open between calls (`activePort` module-level reference) to avoid open/close overhead between the start-command and stop-command of the same session. It is torn down and reopened automatically if the DB config changes.
+  - `getConfiguredPortPath()` exported so `hardware-status.ts` can look up the specific configured port path. `checkEsp32()` now matches `SerialPort.list()` output against the configured path when set, falling back to the original USB-device-scan heuristic when no port is configured.
+  - `closeEsp32Port()` exported for clean shutdown on app quit (to be called from `app.on('before-quit')` in Phase 17).
+  - Write timeout set to 5 s — non-fatal: timeout rejection is caught by the outer try/catch and logged.
+- Blockers: None
 
 ---
 

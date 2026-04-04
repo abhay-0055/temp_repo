@@ -95,6 +95,17 @@ CREATE TABLE IF NOT EXISTS whatsapp_config (
 -- Seed the whatsapp_config single row if it doesn't exist
 INSERT OR IGNORE INTO whatsapp_config (id, updated_at)
 VALUES (1, datetime('now'));
+
+CREATE TABLE IF NOT EXISTS esp32_config (
+  id         INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  port_path  TEXT    NOT NULL DEFAULT '',
+  baud_rate  INTEGER NOT NULL DEFAULT 115200,
+  updated_at TEXT    NOT NULL
+);
+
+-- Seed the esp32_config single row if it doesn't exist
+INSERT OR IGNORE INTO esp32_config (id, updated_at)
+VALUES (1, datetime('now'));
 `;
 
 export function initDb(): Database.Database {

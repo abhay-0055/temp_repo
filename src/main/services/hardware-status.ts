@@ -11,6 +11,7 @@ import { SerialPort } from 'serialport';
 import type { HardwareStatus, HardwareStatusUpdate } from '../../shared/types';
 import { IpcChannels } from '../../shared/ipc-channels';
 import { logger } from './logger';
+import { getConfiguredPortPath } from './esp32-controller';
 
 const MODULE = 'Hardware';
 const POLL_INTERVAL_MS = 3000;
@@ -49,6 +50,15 @@ function checkAdb(): Promise<HardwareStatus> {
 function checkEsp32(): Promise<HardwareStatus> {
   return SerialPort.list()
     .then((ports) => {
+      const configuredPath = getConfiguredPortPath();
+
+      if (configuredPath) {
+        // Check whether the specifically configured port is present.
+        const found = ports.some((p) => p.path === configuredPath);
+        return found ? ('connected' as HardwareStatus) : ('disconnected' as HardwareStatus);
+      }
+
+      // No port configured yet — fall back to detecting any USB serial adapter.
       // On Linux: /dev/ttyUSB* or /dev/ttyACM*; macOS: /dev/cu.usb*; Windows: COM*
       const usbSerial = ports.filter(
         (p) =>

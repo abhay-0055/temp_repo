@@ -2,7 +2,7 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 5 (ADB Camera Control):** The full operator dashboard and complete 5-screen kiosk UI are live. The ADB camera control service (`adb-controller.ts`) is implemented with `startRecording()`, `stopRecording()`, and `pullVideo()` — all non-fatal, all wired to the Activity Log. Hardware status polling (Phase 3) continues to track ADB connected/disconnected state. Next: Phase 6 (ESP32 robot arm control).
+> **Current state — Phase 6 (ESP32 Robot Arm Control):** The full operator dashboard and complete 5-screen kiosk UI are live. The ADB camera service (`adb-controller.ts`) and ESP32 serial service (`esp32-controller.ts`) are both implemented — all hardware calls are non-fatal and wired to the Activity Log. Hardware status polling tracks ADB, ESP32 (matched against the configured port path), and ngrok. Next: Phase 7 (FFmpeg video pipeline).
 
 ## Prerequisites
 
@@ -56,10 +56,11 @@ src/
     windows.ts            — BrowserWindow factories + references (avoids circular imports)
     preload.ts            — contextBridge: exposes window.videobooth.auth.* + dashboard.* + kiosk.*
     services/
-      db.ts               — SQLite init, full 6-table schema
+      db.ts               — SQLite init, full 7-table schema (incl. esp32_config)
       logger.ts           — structured logger (file rotation + IPC broadcast to all windows)
       hardware-status.ts  — ADB / ESP32 / ngrok polling every 3 s; broadcasts HW_STATUS_UPDATE
       adb-controller.ts   — FR-05: startRecording(), stopRecording(), pullVideo() via child_process
+      esp32-controller.ts — FR-06: sendCommand() over USB Serial (serialport); port/baud from esp32_config table
       webhook-server.ts   — Express on :3000, GET/POST /webhook stubs
       auth.ts             — bcrypt login, in-memory session store, requireSession/requireRole guards
     ipc/

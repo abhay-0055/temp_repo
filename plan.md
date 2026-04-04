@@ -75,11 +75,11 @@ Use `/clear` between sessions. Reference only the files listed under each sessio
 ## Phase 6 — ESP32 Robot Arm Control
 **Session files:** `@docs/features/hardware-control.md` `@docs/integrations.md`
 
-- [ ] `esp32-controller.ts` service with `sendCommand(serialCommand)`
-- [ ] Command sent verbatim as ASCII string via `serialport` npm package
-- [ ] Baud rate and port path read from SQLite settings
-- [ ] Arm failure non-fatal: catch errors, log, update Hardware Status, do not interrupt session
-- [ ] ESP32 connected/disconnected state integrated into hardware status polling from Phase 3
+- [x] `esp32-controller.ts` service with `sendCommand(serialCommand)`
+- [x] Command sent verbatim as ASCII string via `serialport` npm package
+- [x] Baud rate and port path read from SQLite settings
+- [x] Arm failure non-fatal: catch errors, log, update Hardware Status, do not interrupt session
+- [x] ESP32 connected/disconnected state integrated into hardware status polling from Phase 3
 
 ---
 
