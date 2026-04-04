@@ -109,6 +109,17 @@ async function poll(): Promise<void> {
       logger.error(MODULE, 'ngrok / WhatsApp tunnel disconnected');
     }
 
+    // Log each transition back to connected state
+    if (lastStatus.adb !== 'connected' && adb === 'connected') {
+      logger.success(MODULE, 'Android Camera (ADB) reconnected');
+    }
+    if (lastStatus.esp32 !== 'connected' && esp32 === 'connected') {
+      logger.success(MODULE, 'ESP32 Robot Arm reconnected');
+    }
+    if (lastStatus.ngrok !== 'connected' && ngrok === 'connected') {
+      logger.success(MODULE, 'ngrok / WhatsApp tunnel reconnected');
+    }
+
     lastStatus = next;
     broadcast(next);
   } catch (err) {

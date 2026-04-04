@@ -13,7 +13,7 @@ Check off phases as they complete. Note any deviations, blockers, or decisions m
 | 2 | Authentication | ✅ Complete |
 | 3 | Dashboard, Activity Log & Hardware Status | ✅ Complete |
 | 4 | Kiosk Window UI Shell | ✅ Complete |
-| 5 | ADB Camera Control | ⬜ Not started |
+| 5 | ADB Camera Control | ✅ Complete |
 | 6 | ESP32 Robot Arm Control | ⬜ Not started |
 | 7 | FFmpeg Video Pipeline | ⬜ Not started |
 | 8 | WhatsApp Integration | ⬜ Not started |
@@ -100,10 +100,16 @@ Status key: ⬜ Not started · 🔄 In progress · ✅ Complete · ⚠️ Blocke
 ---
 
 ### Phase 5 — ADB Camera Control
-- Date:
-- Outcome:
+- Date: 2026-04-04
+- Outcome: ✅ Complete. `src/main/services/adb-controller.ts` implemented with `startRecording()`, `stopRecording()`, and `pullVideo()`. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
-- Blockers:
+  - `startRecording()` uses `spawn` (not `execFile`) to hold a live `ChildProcess` reference for `stopRecording()` to signal early. `execFile` is used for all other short-lived ADB commands.
+  - Stop strategy: sends `SIGINT` to the held process reference (which causes `screenrecord` to flush and save the MP4 container cleanly), then issues `adb shell pkill -SIGINT -f screenrecord` as a belt-and-suspenders fallback for the stale-handle case, followed by a 500 ms pause to let the MP4 atoms close before pull.
+  - `REMOTE_VIDEO_PATH` (`/sdcard/DCIM/videobooth_recording.mp4`) exported as a named constant so session management and callers share a single source of truth.
+  - Recording duration is queried live from `events WHERE is_active = 1` on each `startRecording()` call; defaults to 8 s if no active event or DB error.
+  - ADB connected/disconnected state remains in `hardware-status.ts` `checkAdb()` (already implemented in Phase 3 via `adb devices`); `adb-controller.ts` does not duplicate this logic.
+  - Guard added to `startRecording()`: if a recording process is already held, the call is silently skipped with a warning log rather than spawning a second overlapping process.
+- Blockers: None
 
 ---
 

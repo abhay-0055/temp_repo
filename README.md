@@ -2,7 +2,7 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 4 (Kiosk Window UI Shell):** The full operator dashboard and the complete 5-screen kiosk UI are both live. Click "Open Kiosk Window" to launch the kiosk. Press **`` ` ``** (backtick) inside the kiosk window to open the dev overlay, then use the numbered buttons to jump to any screen: QR Home, Movement Preview, Get Ready → Countdown, Recording Indicator, and Video Preview (success or error). All screen transitions are under 200 ms. IPC listener hooks are wired up and ready for Phase 9 session orchestration.
+> **Current state — Phase 5 (ADB Camera Control):** The full operator dashboard and complete 5-screen kiosk UI are live. The ADB camera control service (`adb-controller.ts`) is implemented with `startRecording()`, `stopRecording()`, and `pullVideo()` — all non-fatal, all wired to the Activity Log. Hardware status polling (Phase 3) continues to track ADB connected/disconnected state. Next: Phase 6 (ESP32 robot arm control).
 
 ## Prerequisites
 
@@ -59,6 +59,7 @@ src/
       db.ts               — SQLite init, full 6-table schema
       logger.ts           — structured logger (file rotation + IPC broadcast to all windows)
       hardware-status.ts  — ADB / ESP32 / ngrok polling every 3 s; broadcasts HW_STATUS_UPDATE
+      adb-controller.ts   — FR-05: startRecording(), stopRecording(), pullVideo() via child_process
       webhook-server.ts   — Express on :3000, GET/POST /webhook stubs
       auth.ts             — bcrypt login, in-memory session store, requireSession/requireRole guards
     ipc/

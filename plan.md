@@ -64,11 +64,11 @@ Use `/clear` between sessions. Reference only the files listed under each sessio
 ## Phase 5 — ADB Camera Control
 **Session files:** `@docs/features/hardware-control.md` `@docs/integrations.md`
 
-- [ ] `adb-controller.ts` service with `startRecording()`, `stopRecording()`, `pullVideo()`
-- [ ] All three wrapped in try/catch — failures log error, update Hardware Status, do not crash
-- [ ] Recording duration read from active event config (default 8s)
-- [ ] ADB invoked as `child_process`
-- [ ] ADB connected/disconnected state integrated into hardware status polling from Phase 3
+- [x] `adb-controller.ts` service with `startRecording()`, `stopRecording()`, `pullVideo()`
+- [x] All three wrapped in try/catch — failures log error, update Hardware Status, do not crash
+- [x] Recording duration read from active event config (default 8s)
+- [x] ADB invoked as `child_process`
+- [x] ADB connected/disconnected state integrated into hardware status polling from Phase 3
 
 ---
 
