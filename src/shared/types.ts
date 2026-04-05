@@ -68,6 +68,48 @@ export interface GuestSession {
   updatedAt: string;
 }
 
+export interface GuestSessionRow {
+  id: number;
+  guestName: string;
+  guestPhone: string;
+  eventId: number;
+  eventName: string;
+  movementId: number;
+  movementName: string;
+  timestamp: string;
+  videoPath: string;
+  deliveryStatus: string;
+  whatsappMessageId: string | null;
+  createdAt: string;
+}
+
+export interface GuestSessionFilters {
+  token: string;
+  search?: string;
+  eventId?: number;
+  movementId?: number;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface PaginatedSessions {
+  rows: GuestSessionRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface FilterOption {
+  id: number;
+  name: string;
+}
+
+export interface GuestListFilterData {
+  events: FilterOption[];
+  movements: FilterOption[];
+}
+
 export type LoginResult =
   | { success: true; token: string; name: string; username: string; role: UserRole }
   | { success: false; error: string };

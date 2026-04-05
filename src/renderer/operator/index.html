@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' file: blob:" />
   <title>VideoBooth — Operator</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -146,8 +146,12 @@
       color: #888;
       padding: 6px 14px;
       border-radius: 6px;
-      cursor: default;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.15s;
     }
+
+    .nav-tab:hover:not(.active) { color: #bbb; }
 
     .nav-tab.active {
       background: #1e3a5f;
@@ -489,6 +493,393 @@
       color: #333;
       font-size: 13px;
     }
+
+    /* =========================================================
+       GUEST LIST VIEW
+       ========================================================= */
+    #tab-guest-list {
+      flex: 1;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      overflow: hidden;
+      min-height: 0;
+      display: none; /* shown via JS when tab is active */
+    }
+
+    /* Filter bar */
+    .gl-filter-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gl-search {
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e5e5e5;
+      font-size: 13px;
+      padding: 8px 12px;
+      outline: none;
+      width: 220px;
+      transition: border-color 0.15s;
+    }
+    .gl-search:focus { border-color: #555; }
+    .gl-search::placeholder { color: #555; }
+
+    .gl-select {
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e5e5e5;
+      font-size: 13px;
+      padding: 8px 10px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .gl-select:focus { border-color: #555; }
+
+    .gl-export-btn {
+      margin-left: auto;
+      background: #1e3a5f;
+      border: 1px solid #2563eb;
+      border-radius: 6px;
+      color: #60a5fa;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 16px;
+      transition: background 0.15s;
+    }
+    .gl-export-btn:hover:not(:disabled) { background: #1d4ed8; color: #fff; }
+    .gl-export-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Table panel */
+    .gl-table-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #1a1a1a;
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .gl-table-wrap {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    table.gl-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .gl-table th {
+      background: #141414;
+      border-bottom: 1px solid #2e2e2e;
+      color: #666;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 10px 12px;
+      text-align: left;
+      text-transform: uppercase;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .gl-td {
+      border-bottom: 1px solid #1e1e1e;
+      color: #d1d5db;
+      padding: 9px 12px;
+      vertical-align: middle;
+    }
+
+    tr:hover .gl-td { background: #1e1e1e; }
+
+    .gl-td-mono { font-family: monospace; font-size: 12px; color: #aaa; }
+    .gl-td-ts   { font-size: 12px; color: #9ca3af; white-space: nowrap; }
+
+    .gl-td-actions {
+      white-space: nowrap;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 12px;
+    }
+
+    .gl-action-btn {
+      background: #1c1c1c;
+      border: 1px solid #333;
+      border-radius: 4px;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 4px 10px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .gl-action-btn:hover:not(:disabled) { border-color: #555; color: #e5e5e5; }
+    .gl-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .gl-play-btn { color: #60a5fa; border-color: #1e3a5f; background: #0d1f38; }
+    .gl-play-btn:hover:not(:disabled) { background: #1e3a5f; }
+
+    .gl-delete-btn { color: #f87171; border-color: #450a0a; background: #1c0a0a; }
+    .gl-delete-btn:hover:not(:disabled) { background: #2a1010; border-color: #7f1d1d; }
+
+    /* Status badges */
+    .gl-badge {
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 2px 7px;
+      text-transform: uppercase;
+    }
+    .badge-delivered { background: #14532d; border: 1px solid #16a34a; color: #4ade80; }
+    .badge-failed    { background: #2a1010; border: 1px solid #7f1d1d; color: #f87171; }
+    .badge-pending   { background: #451a03; border: 1px solid #92400e; color: #fbbf24; }
+
+    /* Empty / error cells */
+    .gl-cell-empty {
+      color: #444;
+      font-size: 13px;
+      padding: 32px;
+      text-align: center;
+    }
+    .gl-cell-error { color: #f87171; }
+
+    /* Pagination bar */
+    .gl-pagination {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid #2e2e2e;
+      padding: 8px 14px;
+    }
+
+    #gl-page-info { font-size: 12px; color: #666; }
+
+    .gl-page-btns { display: flex; gap: 6px; }
+
+    .gl-page-btn {
+      background: #1c1c1c;
+      border: 1px solid #333;
+      border-radius: 4px;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 4px 14px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .gl-page-btn:hover:not(:disabled) { border-color: #555; color: #e5e5e5; }
+    .gl-page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* =========================================================
+       VIDEO PLAYER MODAL
+       ========================================================= */
+    #gl-video-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0, 0, 0, 0.85);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .gl-modal-inner {
+      background: #111;
+      border: 1px solid #2e2e2e;
+      border-radius: 10px;
+      padding: 16px;
+      max-width: 90vw;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .gl-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .gl-modal-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e5e5e5;
+    }
+
+    #gl-modal-close {
+      background: transparent;
+      border: 1px solid #444;
+      border-radius: 4px;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 13px;
+      padding: 3px 10px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    #gl-modal-close:hover { border-color: #888; color: #e5e5e5; }
+
+    #gl-video-player {
+      max-width: 80vw;
+      max-height: 72vh;
+      border-radius: 6px;
+      background: #000;
+    }
+
+    /* =========================================================
+       SETTINGS TAB — OPERATORS
+       ========================================================= */
+    #tab-settings {
+      flex: 1;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      overflow: hidden;
+      min-height: 0;
+      display: none; /* shown via JS when tab is active */
+    }
+
+    .settings-toolbar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .settings-heading {
+      font-size: 11px;
+      font-weight: 600;
+      color: #666;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .op-add-btn {
+      background: #1e3a5f;
+      border: 1px solid #2563eb;
+      border-radius: 6px;
+      color: #60a5fa;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 14px;
+      transition: background 0.15s;
+    }
+    .op-add-btn:hover { background: #1d4ed8; color: #fff; }
+
+    /* Two-column layout: table + form panel */
+    .op-layout {
+      flex: 1;
+      display: flex;
+      gap: 12px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .op-table-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    /* Status badges */
+    .op-status-badge {
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 2px 7px;
+      text-transform: uppercase;
+    }
+    .op-badge-active   { background: #14532d; border: 1px solid #16a34a; color: #4ade80; }
+    .op-badge-inactive { background: #1c1c1c; border: 1px solid #3f3f3f; color: #666; }
+
+    /* Add / Edit form panel (right side) */
+    .op-form-panel {
+      width: 300px;
+      flex-shrink: 0;
+      background: #1a1a1a;
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
+      padding: 16px;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      display: none; /* shown via JS */
+    }
+
+    .op-form-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e5e5e5;
+    }
+
+    .op-form-error {
+      background: #2a1010;
+      border: 1px solid #6b2020;
+      border-radius: 6px;
+      color: #f87171;
+      font-size: 13px;
+      padding: 8px 12px;
+      display: none;
+    }
+
+    .op-role-readonly {
+      opacity: 0.45;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .op-form-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .op-save-btn {
+      flex: 1;
+      background: #2563eb;
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px;
+      transition: background 0.15s;
+    }
+    .op-save-btn:hover:not(:disabled) { background: #1d4ed8; }
+    .op-save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .op-cancel-btn {
+      background: transparent;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 13px;
+      padding: 9px 16px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .op-cancel-btn:hover { border-color: #555; color: #e5e5e5; }
   </style>
 </head>
 <body>
@@ -527,9 +918,9 @@
       <div class="topbar-left">
         <span class="app-name">VideoBooth</span>
         <nav class="nav-tabs">
-          <span class="nav-tab active">Dashboard</span>
-          <span class="nav-tab">Guest List</span>
-          <span class="nav-tab">Settings</span>
+          <span class="nav-tab active" id="nav-tab-dashboard" role="tab" aria-selected="true">Dashboard</span>
+          <span class="nav-tab" id="nav-tab-guest-list" role="tab" aria-selected="false">Guest List</span>
+          <span class="nav-tab" id="nav-tab-settings" role="tab" aria-selected="false">Settings</span>
         </nav>
       </div>
       <div class="topbar-right">
@@ -546,7 +937,7 @@
     </div>
 
     <!-- Main content area -->
-    <div class="dash-body">
+    <div class="dash-body" id="tab-dashboard">
 
       <!-- ---- Left column ---- -->
       <div class="dash-left">
@@ -640,9 +1031,153 @@
       </div>
 
     </div><!-- /dash-body -->
+    <!-- =====================================================================
+         GUEST LIST TAB CONTENT (Admin only — shown/hidden by guest-list.js)
+         ===================================================================== -->
+    <div id="tab-guest-list">
+
+      <!-- Filter bar -->
+      <div class="gl-filter-bar">
+        <input
+          id="gl-search"
+          class="gl-search"
+          type="search"
+          placeholder="Search name or phone…"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <select id="gl-filter-event" class="gl-select">
+          <option value="">All Events</option>
+        </select>
+        <select id="gl-filter-movement" class="gl-select">
+          <option value="">All Movements</option>
+        </select>
+        <select id="gl-filter-status" class="gl-select">
+          <option value="all">All Statuses</option>
+          <option value="success">Delivered</option>
+          <option value="failed">Failed</option>
+          <option value="pending">Pending</option>
+        </select>
+        <button id="gl-export-btn" class="gl-export-btn">Export PDF</button>
+      </div>
+
+      <!-- Table panel -->
+      <div class="gl-table-panel">
+        <div class="gl-table-wrap">
+          <table class="gl-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Movement</th>
+                <th>Timestamp</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="gl-tbody">
+              <tr><td colspan="6" class="gl-cell-empty">Open the Guest List tab to load sessions</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="gl-pagination">
+          <span id="gl-page-info">—</span>
+          <div class="gl-page-btns">
+            <button id="gl-prev-btn" class="gl-page-btn" disabled>&#8592; Prev</button>
+            <button id="gl-next-btn" class="gl-page-btn" disabled>Next &#8594;</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tab-guest-list -->
+
+    <!-- =====================================================================
+         SETTINGS TAB CONTENT (Admin only — Operators management)
+         ===================================================================== -->
+    <div id="tab-settings">
+
+      <div class="settings-toolbar">
+        <span class="settings-heading">Operator Management</span>
+        <button id="op-add-btn" class="op-add-btn">+ Add Operator</button>
+      </div>
+
+      <div class="op-layout">
+
+        <!-- Operators table -->
+        <div class="op-table-col">
+          <div class="gl-table-panel">
+            <div class="gl-table-wrap">
+              <table class="gl-table">
+                <thead>
+                  <tr>
+                    <th>Full Name</th>
+                    <th>Username</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="op-tbody">
+                  <tr><td colspan="4" class="gl-cell-empty">Open the Settings tab to load operators</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add / Edit form panel -->
+        <div id="op-form-panel" class="op-form-panel">
+          <div class="op-form-title" id="op-form-title">Add Operator</div>
+          <div id="op-form-error" class="op-form-error"></div>
+          <div class="field">
+            <label for="op-field-name">Full Name</label>
+            <input id="op-field-name" type="text" autocomplete="off" placeholder="e.g., Alice Santos" />
+          </div>
+          <div class="field">
+            <label for="op-field-username">Username</label>
+            <input id="op-field-username" type="text" autocomplete="off" spellcheck="false" placeholder="e.g., alice.santos" />
+          </div>
+          <div class="field">
+            <label for="op-field-password" id="op-password-label">Password</label>
+            <input id="op-field-password" type="password" autocomplete="new-password" />
+          </div>
+          <div class="field">
+            <label for="op-field-confirm">Confirm Password</label>
+            <input id="op-field-confirm" type="password" autocomplete="new-password" />
+          </div>
+          <div class="field">
+            <label>Role</label>
+            <input type="text" value="Operator" readonly tabindex="-1" class="op-role-readonly" />
+          </div>
+          <div class="op-form-btns">
+            <button id="op-save-btn" class="op-save-btn">Save</button>
+            <button id="op-cancel-btn" class="op-cancel-btn">Cancel</button>
+          </div>
+        </div>
+
+      </div><!-- /op-layout -->
+
+    </div><!-- /tab-settings -->
+
   </div><!-- /dashboard-view -->
+
+  <!-- =======================================================================
+       VIDEO PLAYER MODAL (shared, sits outside dashboard-view to overlay all)
+       ======================================================================= -->
+  <div id="gl-video-modal" role="dialog" aria-modal="true" aria-label="Video Player">
+    <div class="gl-modal-inner">
+      <div class="gl-modal-header">
+        <span class="gl-modal-title">Session Video</span>
+        <button id="gl-modal-close">Close</button>
+      </div>
+      <video id="gl-video-player" controls playsinline></video>
+    </div>
+  </div>
 
   <script src="login.js"></script>
   <script src="dashboard.js"></script>
+  <script src="guest-list.js"></script>
+  <script src="operators.js"></script>
 </body>
 </html>

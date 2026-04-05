@@ -2,7 +2,7 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 9 (Session State Machine & Guest Flow):** The full guest session orchestrator is live. `session-manager.ts` drives the complete state machine (idle → awaiting_name → awaiting_movement → recording → processing → complete): trigger word detection, busy/line-jumper rejection, movement list dispatch, kiosk screen sequencing via IPC, ADB + ESP32 coordination, FFmpeg pipeline, parallel post-processing (WhatsApp delivery + kiosk video preview + event-dir save), event-driven delivery confirmation, and SQLite `guest_sessions` write on confirmed delivery only. Next: Phase 10 (Guest List).
+> **Current state — Phase 11 (Operator Management):** The Settings tab is live with Operator Management. Admins can create, edit, and delete Operator accounts entirely from within the app; passwords are stored as bcrypt hashes (cost 12). Newly created operators can immediately log in. Next: Phase 12 (Settings — Asset Uploads).
 
 ## Prerequisites
 
@@ -54,7 +54,7 @@ src/
   main/
     index.ts              — app entry: creates OperatorWindow, starts hardware polling
     windows.ts            — BrowserWindow factories + references (avoids circular imports)
-    preload.ts            — contextBridge: exposes window.videobooth.auth.* + dashboard.* + kiosk.*
+    preload.ts            — contextBridge: exposes window.videobooth.auth.* + dashboard.* + guestList.* + operators.* + kiosk.*
     services/
       db.ts               — SQLite init, full 7-table schema (incl. esp32_config)
       logger.ts           — structured logger (file rotation + IPC broadcast to all windows)
@@ -70,12 +70,16 @@ src/
     ipc/
       index.ts            — registers all IPC handlers
       auth.ts             — auth:login, auth:logout, auth:get-session
-      dashboard.ts        — dashboard:get-data, kiosk:open
+      dashboard.ts        — dashboard:get-data, kiosk:open, kiosk:close
+      guest-list.ts       — guest-list:filter-data, guest-sessions:list/resend/delete/export-pdf (admin only)
+      operators.ts        — operators:list/create/update/deactivate/delete (admin only)
   renderer/
     operator/
-      index.html          — login form + full dashboard UI
+      index.html          — login form + dashboard + guest list + settings (operators) UI
       login.ts            — renderer auth script (script-mode TS)
-      dashboard.ts        — dashboard renderer: event details, hw status, activity log, kiosk btn
+      dashboard.ts        — dashboard renderer: event details, hw status, activity log, kiosk btn, tab init
+      guest-list.ts       — guest list renderer: tab switching, filter bar, paginated table, video modal, PDF export
+      operators.ts        — operators tab renderer: operators table, add/edit form panel
     kiosk/
       index.html          — full 5-screen kiosk UI (QR Home → Movement Preview → Get Ready → Countdown → Recording → Video Preview)
       kiosk.ts            — state machine: IPC listeners + dev overlay (backtick to toggle)
@@ -89,4 +93,4 @@ docs/                     — full spec, wireframes, build plan, progress tracke
 
 ## Build plan
 
-See `plan.md` for the phased implementation plan and `progress.md` for current status.
+See `docs/plan.md` for the phased implementation plan and `docs/progress.md` for current status.

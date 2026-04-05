@@ -48,16 +48,19 @@ export const IpcChannels = {
   MOVEMENTS_UPDATE:         'movements:update',
   MOVEMENTS_DELETE:         'movements:delete',
 
-  // --- Guest sessions (admin/operator) ---
-  GUEST_SESSIONS_LIST:      'guest-sessions:list',
-  GUEST_SESSIONS_RESEND:    'guest-sessions:resend',
-  GUEST_SESSIONS_EXPORT_PDF:'guest-sessions:export-pdf',
+  // --- Guest sessions (admin only) ---
+  GUEST_SESSIONS_LIST:        'guest-sessions:list',
+  GUEST_SESSIONS_RESEND:      'guest-sessions:resend',
+  GUEST_SESSIONS_DELETE:      'guest-sessions:delete',
+  GUEST_SESSIONS_EXPORT_PDF:  'guest-sessions:export-pdf',
+  GUEST_LIST_FILTER_DATA:     'guest-list:filter-data',
 
   // --- Operators (admin) ---
   OPERATORS_LIST:           'operators:list',
   OPERATORS_CREATE:         'operators:create',
   OPERATORS_UPDATE:         'operators:update',
   OPERATORS_DEACTIVATE:     'operators:deactivate',
+  OPERATORS_DELETE:         'operators:delete',
 
   // --- Settings: WhatsApp / ngrok credentials ---
   WA_CONFIG_GET:            'wa-config:get',

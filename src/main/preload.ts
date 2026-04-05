@@ -12,6 +12,10 @@ import type {
   KioskCountdownStartPayload,
   KioskRecordingStartPayload,
   KioskVideoPreviewPayload,
+  GuestSessionFilters,
+  PaginatedSessions,
+  GuestListFilterData,
+  User,
 } from '../shared/types';
 
 contextBridge.exposeInMainWorld('videobooth', {
@@ -47,6 +51,43 @@ contextBridge.exposeInMainWorld('videobooth', {
     onKioskClosed: (cb: () => void): void => {
       ipcRenderer.on(IpcChannels.KIOSK_CLOSED, () => cb());
     },
+  },
+
+  guestList: {
+    getFilterData: (token: string): Promise<GuestListFilterData> =>
+      ipcRenderer.invoke(IpcChannels.GUEST_LIST_FILTER_DATA, token),
+
+    getSessions: (filters: GuestSessionFilters): Promise<PaginatedSessions> =>
+      ipcRenderer.invoke(IpcChannels.GUEST_SESSIONS_LIST, filters),
+
+    resendVideo: (token: string, sessionId: number): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.GUEST_SESSIONS_RESEND, token, sessionId),
+
+    deleteSession: (token: string, sessionId: number): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.GUEST_SESSIONS_DELETE, token, sessionId),
+
+    exportPdf: (
+      token: string,
+      filters: Omit<GuestSessionFilters, 'token' | 'page' | 'pageSize'>,
+    ): Promise<{ success: boolean; filePath?: string; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.GUEST_SESSIONS_EXPORT_PDF, token, filters),
+  },
+
+  operators: {
+    list: (token: string): Promise<User[]> =>
+      ipcRenderer.invoke(IpcChannels.OPERATORS_LIST, token),
+
+    create: (token: string, name: string, username: string, password: string): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.OPERATORS_CREATE, token, name, username, password),
+
+    update: (token: string, id: number, fields: { name?: string; username?: string; password?: string }): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.OPERATORS_UPDATE, token, id, fields),
+
+    deactivate: (token: string, id: number): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.OPERATORS_DEACTIVATE, token, id),
+
+    delete: (token: string, id: number): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.OPERATORS_DELETE, token, id),
   },
 
   kiosk: {

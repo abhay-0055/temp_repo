@@ -271,6 +271,20 @@ async function initDashboard(): Promise<void> {
   dashEl('open-kiosk-btn').addEventListener('click', () => {
     void handleOpenKiosk();
   });
+
+  // Guest list tab setup (defined in guest-list.ts, loaded after this script)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const setupGuestListTab = (window as any).setupGuestListTab as (() => void) | undefined;
+  if (typeof setupGuestListTab === 'function') {
+    setupGuestListTab();
+  }
+
+  // Operators tab setup (defined in operators.ts, loaded after this script)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const setupOperatorsTab = (window as any).setupOperatorsTab as (() => void) | undefined;
+  if (typeof setupOperatorsTab === 'function') {
+    setupOperatorsTab();
+  }
 }
 
 // Exposed so login.ts can call it after login succeeds.

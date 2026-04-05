@@ -86,6 +86,9 @@ async function handleLogin(e: Event): Promise<void> {
     const result = await window.videobooth.auth.login(username, password);
     if (result.success) {
       sessionToken = result.token;
+      // Store session on window for cross-script access (dashboard.ts, guest-list.ts)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (window as any)._vbSession = { token: result.token, role: result.role };
       el('dash-name').textContent = result.name;
       el('dash-role').textContent = result.role.charAt(0).toUpperCase() + result.role.slice(1);
       showView('dashboard');
@@ -112,6 +115,8 @@ async function handleLogout(): Promise<void> {
   // without an active operator. Fire-and-forget — logout proceeds regardless.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   void (window as any).videobooth?.dashboard?.closeKiosk?.();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (window as any)._vbSession = null;
 
   if (sessionToken) {
     await window.videobooth.auth.logout(sessionToken);
