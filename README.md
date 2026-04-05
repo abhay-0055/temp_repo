@@ -2,7 +2,7 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 6 (ESP32 Robot Arm Control):** The full operator dashboard and complete 5-screen kiosk UI are live. The ADB camera service (`adb-controller.ts`) and ESP32 serial service (`esp32-controller.ts`) are both implemented — all hardware calls are non-fatal and wired to the Activity Log. Hardware status polling tracks ADB, ESP32 (matched against the configured port path), and ngrok. Next: Phase 7 (FFmpeg video pipeline).
+> **Current state — Phase 9 (Session State Machine & Guest Flow):** The full guest session orchestrator is live. `session-manager.ts` drives the complete state machine (idle → awaiting_name → awaiting_movement → recording → processing → complete): trigger word detection, busy/line-jumper rejection, movement list dispatch, kiosk screen sequencing via IPC, ADB + ESP32 coordination, FFmpeg pipeline, parallel post-processing (WhatsApp delivery + kiosk video preview + event-dir save), event-driven delivery confirmation, and SQLite `guest_sessions` write on confirmed delivery only. Next: Phase 10 (Guest List).
 
 ## Prerequisites
 
@@ -61,7 +61,11 @@ src/
       hardware-status.ts  — ADB / ESP32 / ngrok polling every 3 s; broadcasts HW_STATUS_UPDATE
       adb-controller.ts   — FR-05: startRecording(), stopRecording(), pullVideo() via child_process
       esp32-controller.ts — FR-06: sendCommand() over USB Serial (serialport); port/baud from esp32_config table
-      webhook-server.ts   — Express on :3000, GET/POST /webhook stubs
+      ffmpeg-pipeline.ts  — FR-07: processVideo() two-pass H.264 encode (normalise, slow-mo, logos, music, size cap)
+      crypto-service.ts   — Electron safeStorage encrypt/decrypt wrapper (base64 ↔ OS keychain)
+      whatsapp-service.ts — FR-02: sendTextMessage(), sendVideoMessage(), getDeliveryStatus(), webhook payload handler
+      webhook-server.ts   — Express on :3000, GET /webhook verification + POST /webhook HMAC-SHA256 validation
+      session-manager.ts  — FR-02/03/08/09/11: full guest session state machine (idle→complete), ADB/ESP32/FFmpeg/WA orchestration
       auth.ts             — bcrypt login, in-memory session store, requireSession/requireRole guards
     ipc/
       index.ts            — registers all IPC handlers

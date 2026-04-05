@@ -141,6 +141,7 @@ export interface KioskRecordingStartPayload {
 export interface KioskVideoPreviewPayload {
   videoPath: string;
   guestName: string;
-  deliveryStatus: 'success' | 'error';
+  /** 'pending' = video playing, awaiting delivery result; updated via a second emit */
+  deliveryStatus: 'pending' | 'success' | 'error';
   errorMessage?: string;
 }

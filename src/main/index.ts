@@ -3,6 +3,7 @@ import { initDb } from './services/db';
 import { logger } from './services/logger';
 import { startWebhookServer } from './services/webhook-server';
 import { startHardwarePolling, stopHardwarePolling } from './services/hardware-status';
+import { initSessionManager } from './services/session-manager';
 import { registerIpcHandlers } from './ipc';
 import { createOperatorWindow, getOperatorWindow } from './windows';
 
@@ -39,6 +40,9 @@ async function onReady(): Promise<void> {
       error: err instanceof Error ? err.message : String(err),
     });
   }
+
+  initSessionManager();
+  logger.info(MODULE, 'Session manager initialised');
 
   startHardwarePolling();
   logger.info(MODULE, 'Hardware status polling started');

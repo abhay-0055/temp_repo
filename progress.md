@@ -15,9 +15,9 @@ Check off phases as they complete. Note any deviations, blockers, or decisions m
 | 4 | Kiosk Window UI Shell | ✅ Complete |
 | 5 | ADB Camera Control | ✅ Complete |
 | 6 | ESP32 Robot Arm Control | ✅ Complete |
-| 7 | FFmpeg Video Pipeline | ⬜ Not started |
-| 8 | WhatsApp Integration | ⬜ Not started |
-| 9 | Session State Machine & Guest Flow | ⬜ Not started |
+| 7 | FFmpeg Video Pipeline | ✅ Complete |
+| 8 | WhatsApp Integration | ✅ Complete |
+| 9 | Session State Machine & Guest Flow | ✅ Complete |
 | 10 | Guest List | ⬜ Not started |
 | 11 | Settings: Operator Management | ⬜ Not started |
 | 12 | Settings: Asset Uploads | ⬜ Not started |
@@ -127,26 +127,54 @@ Status key: ⬜ Not started · 🔄 In progress · ✅ Complete · ⚠️ Blocke
 ---
 
 ### Phase 7 — FFmpeg Video Pipeline
-- Date:
-- Outcome:
+- Date: 2026-04-05
+- Outcome: ✅ Complete. `src/main/services/ffmpeg-pipeline.ts` implemented with `processVideo(rawVideoPath, eventConfig, timeoutMs?)`. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
-- Blockers:
+  - Implemented actual two-pass H.264 encoding (not just a conceptual two-stage pipeline) — pass 1 analyses video to produce passlog data; pass 2 encodes using that data to accurately hit the target bitrate. This is the most reliable way to guarantee the output stays within WhatsApp's 16 MB cap.
+  - Target bitrate is computed from output duration (= input duration / `slowMotionFactor`) and `TARGET_SIZE_BYTES` (95% of 16 MB). Audio reserved at 128 kbps; remaining budget goes to video. A floor of 200 kbps prevents the encoder being asked for an unusable quality level on very long recordings.
+  - `ffprobe` is run first (30 s timeout) to read input duration — required for the bitrate calculation before either FFmpeg pass runs.
+  - `atempo` chain: the filter only accepts values in `[0.5, 2.0]`. Factors outside that range (e.g. `slowMotionFactor=0.25` → `atempo=0.5,atempo=0.5`) are handled by chaining multiple filters whose product equals the target factor. Factor 1.0 emits `atempo=1.0` (no-op) so the audio graph is always well-formed.
+  - Logo inputs are only included if all four dimensions (`x`, `y`, `w`, `h`) **and** the path are non-null — avoids passing an incomplete overlay that would cause FFmpeg to error.
+  - Each logo PNG is scaled to its configured dimensions before compositing (`scale=W:H` → `overlay=X:Y`) so the source image resolution is never assumed.
+  - Two-pass log files (`-0.log`, `-0.log.mbtree`) are cleaned up in a `finally` block regardless of success or failure.
+  - A warning log is emitted if the output file somehow exceeds the cap (e.g. very low bitrate floor was hit) — the file is still returned so WhatsApp can attempt delivery and fail fast rather than silently.
+  - `DEFAULT_FFMPEG_TIMEOUT_MS` (5 min) exported as a named constant for use by `session-manager.ts` in Phase 9.
+- Blockers: None
 
 ---
 
 ### Phase 8 — WhatsApp Integration
-- Date:
-- Outcome:
+- Date: 2026-04-05
+- Outcome: ✅ Complete. `src/main/services/crypto-service.ts`, `src/main/services/whatsapp-service.ts` implemented; `webhook-server.ts` updated with full GET/POST handlers. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
-- Blockers:
+  - `crypto-service.ts` added as a thin wrapper around Electron's `safeStorage` — encrypts/decrypts to base64 strings suitable for storing in SQLite `*_enc` columns. Checks `safeStorage.isEncryptionAvailable()` and logs a hard error if unavailable (Linux with no secret service daemon).
+  - `loadConfig()` called fresh on every outbound API request rather than cached at startup — ensures Settings changes take effect immediately without a restart.
+  - `sendVideoMessage()` uploads to `/media` first (multipart FormData + Blob), then sends a `type: video` message referencing the returned `media_id`. Native Node.js `fetch` + `FormData` used — no extra HTTP dependency.
+  - `getDeliveryStatus()` returns from an in-memory `Map<messageId, status>` populated by the POST /webhook status-update callbacks, since Meta delivers statuses via webhook not via a pull endpoint.
+  - `registerMessageHandler()` exported so the session state machine (Phase 9) can subscribe to inbound messages without a circular import.
+  - `handleWebhookPayload()` centralises Meta envelope parsing (entry → changes → messages/statuses) and routes to the registered handler. The POST handler calls it after signature validation.
+  - **X-Hub-Signature-256 signing key:** Meta uses the App Secret for this HMAC, but `whatsapp_config` has no `app_secret_enc` column. `webhook_verify_token` is used as a stand-in. Add `app_secret_enc` in Phase 15 and update `validateWebhookSignature()`.
+  - Webhook POST sends `200` immediately before any processing — required by Meta's 5-second acknowledgement deadline.
+  - `express.json({ verify })` callback used to capture the raw `Buffer` into `req.rawBody` before parsing, enabling HMAC validation against the exact bytes Meta signed.
+  - Constant-time HMAC comparison used in `validateWebhookSignature()` to prevent timing attacks.
+- Blockers: None
 
 ---
 
 ### Phase 9 — Session State Machine & Guest Flow
-- Date:
-- Outcome:
+- Date: 2026-04-05
+- Outcome: ✅ Complete. `src/main/services/session-manager.ts` implemented; `whatsapp-service.ts` extended with `registerDeliveryStatusHandler`; `src/shared/types.ts` updated. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
-- Blockers:
+  - `registerDeliveryStatusHandler()` added to `whatsapp-service.ts` alongside the existing `registerMessageHandler()` — called inside `updateDeliveryStatus()` so delivery confirmations are pushed event-style rather than polled. Keeps the session manager free of a poll loop and avoids race conditions.
+  - `KioskVideoPreviewPayload.deliveryStatus` extended with `'pending'` in `shared/types.ts`. The kiosk Video Preview screen is triggered immediately after FFmpeg with `deliveryStatus: 'pending'` so video starts playing; a second `KIOSK_VIDEO_PREVIEW` emit fires as soon as the delivery result arrives (FR-10 constraint: "overlay appears as soon as result arrives, without waiting for video to finish").
+  - ESP32 stop command: the `movements` schema has a single `serial_command` column, which is sent at recording start. The same command is sent again at stop (the ESP32 firmware is expected to handle idempotency/toggle). A schema addition (`stop_command` column) can be added in Phase 13 (Settings: Robot Movements) when the Movements UI is built.
+  - Busy check covers `session !== null` (i.e. from trigger receipt until `resetSession()` clears it after the `VIDEO_DISPLAY_DURATION_MS` hold). This correctly spans the kiosk Video Preview display window per FR-11 rationale.
+  - Active session phone matching: messages from the current guest's phone route through the state machine normally; messages from any other phone while a session is active receive the busy reply. A guest re-sending the trigger mid-session is also rejected as a line-jumper.
+  - `waitForDelivery()` uses an event-driven resolver (`Map<messageId, resolve>`) with a 30s timeout fallback — resolves `true` on `'delivered'` or `'read'` status, `false` on `'failed'` or timeout. `'sent'` (intermediate) keeps the promise pending.
+  - FR-08 three concurrent actions implemented via `Promise.allSettled`: (1) `sendVideoMessage`, (2) kiosk preview emit (effectively synchronous), (3) event-directory log. Failure of any one does not block the others.
+  - FR-09: SQLite `guest_sessions` row is only written after `waitForDelivery` resolves `true`. Failed or timed-out deliveries result in an error log entry only — no DB record.
+  - `initSessionManager()` called in `src/main/index.ts` after the webhook server starts, ensuring the message handler is registered before any inbound webhooks can arrive.
+- Blockers: None
 
 ---
 

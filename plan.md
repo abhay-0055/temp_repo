@@ -86,44 +86,44 @@ Use `/clear` between sessions. Reference only the files listed under each sessio
 ## Phase 7 — FFmpeg Video Pipeline
 **Session files:** `@docs/features/video-pipeline.md` `@docs/integrations.md` `@docs/data-models.md`
 
-- [ ] `ffmpeg-pipeline.ts` service with `processVideo(rawVideoPath, eventConfig)`
-- [ ] Step 1: normalise to 1080px height
-- [ ] Step 2: slow-motion via `setpts` + `atempo`
-- [ ] Step 3: up to 3 PNG logo overlays at event-configured x/y/w/h positions
-- [ ] Step 4: background music mix via `amix`
-- [ ] Step 5: compress output to WhatsApp media size cap
-- [ ] All parameters from eventConfig — zero hardcoded values
-- [ ] FFmpeg invoked as `child_process`
-- [ ] Configurable timeout: on timeout, reject promise, log error, session marked failed, app continues
+- [x] `ffmpeg-pipeline.ts` service with `processVideo(rawVideoPath, eventConfig)`
+- [x] Step 1: normalise to 1080px height
+- [x] Step 2: slow-motion via `setpts` + `atempo`
+- [x] Step 3: up to 3 PNG logo overlays at event-configured x/y/w/h positions
+- [x] Step 4: background music mix via `amix`
+- [x] Step 5: compress output to WhatsApp media size cap
+- [x] All parameters from eventConfig — zero hardcoded values
+- [x] FFmpeg invoked as `child_process`
+- [x] Configurable timeout: on timeout, reject promise, log error, session marked failed, app continues
 
 ---
 
 ## Phase 8 — WhatsApp Integration
 **Session files:** `@docs/features/whatsapp-guest-flow.md` `@docs/integrations.md` `@docs/data-models.md`
 
-- [ ] `whatsapp-service.ts` with `sendTextMessage()`, `sendVideoMessage()`, `getDeliveryStatus()`
-- [ ] Webhook GET handler: verify `hub.challenge` after validating `hub.verify_token`
-- [ ] Webhook POST handler: validate `X-Hub-Signature-256` HMAC-SHA256 before processing; reject invalid
-- [ ] Credentials read from `whatsapp_config` table (decrypted in-memory)
-- [ ] All calls wrapped in try/catch — failures logged, never crash
+- [x] `whatsapp-service.ts` with `sendTextMessage()`, `sendVideoMessage()`, `getDeliveryStatus()`
+- [x] Webhook GET handler: verify `hub.challenge` after validating `hub.verify_token`
+- [x] Webhook POST handler: validate `X-Hub-Signature-256` HMAC-SHA256 before processing; reject invalid
+- [x] Credentials read from `whatsapp_config` table (decrypted in-memory)
+- [x] All calls wrapped in try/catch — failures logged, never crash
 
 ---
 
 ## Phase 9 — Session State Machine & Guest Flow Orchestration
 **Session files:** `@docs/features/whatsapp-guest-flow.md` `@docs/features/video-pipeline.md` `@docs/features/hardware-control.md` `@docs/features/kiosk-window.md` `@docs/data-models.md`
 
-- [ ] `session-manager.ts` with state machine: idle → awaiting_name → awaiting_movement → recording → processing → complete
-- [ ] Trigger word handling: busy check → name prompt
-- [ ] Name received: store, send movement list, emit IPC → Kiosk Movement Preview
-- [ ] Movement received: store, send "get ready", emit IPC → Countdown, send ESP32 start command, start ADB
-- [ ] Recording complete: stop ADB, send ESP32 stop command, run FFmpeg
-- [ ] Post-FFmpeg: three concurrent independent actions (WhatsApp send + Kiosk playback + file save)
-- [ ] On WhatsApp confirmed: write `guest_sessions` DB record
-- [ ] On WhatsApp failed: log error only, no DB write
-- [ ] Delivery status emitted to Kiosk overlay immediately on result
-- [ ] Kiosk resets to QR Home after display period; session state returns to idle
-- [ ] Busy check window covers trigger receipt → Kiosk reset to QR Home
-- [ ] Line-jumper rejection: busy reply + "line jumper rejected" warning log
+- [x] `session-manager.ts` with state machine: idle → awaiting_name → awaiting_movement → recording → processing → complete
+- [x] Trigger word handling: busy check → name prompt
+- [x] Name received: store, send movement list, emit IPC → Kiosk Movement Preview
+- [x] Movement received: store, send "get ready", emit IPC → Countdown, send ESP32 start command, start ADB
+- [x] Recording complete: stop ADB, send ESP32 stop command, run FFmpeg
+- [x] Post-FFmpeg: three concurrent independent actions (WhatsApp send + Kiosk playback + file save)
+- [x] On WhatsApp confirmed: write `guest_sessions` DB record
+- [x] On WhatsApp failed: log error only, no DB write
+- [x] Delivery status emitted to Kiosk overlay immediately on result
+- [x] Kiosk resets to QR Home after display period; session state returns to idle
+- [x] Busy check window covers trigger receipt → Kiosk reset to QR Home
+- [x] Line-jumper rejection: busy reply + "line jumper rejected" warning log
 
 ---
 
