@@ -285,6 +285,13 @@ async function initDashboard(): Promise<void> {
   if (typeof setupOperatorsTab === 'function') {
     setupOperatorsTab();
   }
+
+  // Assets sub-tab setup (defined in assets.ts, loaded after this script)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const setupAssetsSubTab = (window as any).setupAssetsSubTab as (() => void) | undefined;
+  if (typeof setupAssetsSubTab === 'function') {
+    setupAssetsSubTab();
+  }
 }
 
 // Exposed so login.ts can call it after login succeeds.

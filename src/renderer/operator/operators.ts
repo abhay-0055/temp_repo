@@ -61,15 +61,26 @@ function opEscHtml(s: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Tab switching
+// Tab / panel switching
 // ---------------------------------------------------------------------------
 
+/** Show the Operators sub-panel within the Settings tab. */
+function activateOperatorsPanel(): void {
+  const opPanel    = document.getElementById('settings-panel-operators');
+  const assetPanel = document.getElementById('settings-panel-assets');
+  if (opPanel)    opPanel.style.display    = 'flex';
+  if (assetPanel) assetPanel.style.display = 'none';
+  document.getElementById('settings-subtab-operators')?.classList.add('active');
+  document.getElementById('settings-subtab-assets')?.classList.remove('active');
+  void loadOperators();
+}
+
 function switchToSettings(): void {
-  const dashTab = document.getElementById('tab-dashboard');
-  const glTab = document.getElementById('tab-guest-list');
+  const dashTab    = document.getElementById('tab-dashboard');
+  const glTab      = document.getElementById('tab-guest-list');
   const settingsTab = document.getElementById('tab-settings');
-  if (dashTab) dashTab.style.display = 'none';
-  if (glTab) glTab.style.display = 'none';
+  if (dashTab)     dashTab.style.display     = 'none';
+  if (glTab)       glTab.style.display       = 'none';
   if (settingsTab) settingsTab.style.display = 'flex';
 
   document.getElementById('nav-tab-dashboard')?.classList.remove('active');
@@ -79,7 +90,7 @@ function switchToSettings(): void {
   document.getElementById('nav-tab-settings')?.classList.add('active');
   document.getElementById('nav-tab-settings')?.setAttribute('aria-selected', 'true');
 
-  void loadOperators();
+  activateOperatorsPanel();
 }
 
 // Called when other tabs are activated — hides the settings tab and its nav active state.
@@ -299,12 +310,15 @@ function setupOperatorsTab(): void {
 
   if (!isAdmin) return;
 
-  // Settings nav tab → switch to settings view
+  // Settings nav tab → switch to settings view (operators sub-panel by default)
   settingsNavTab?.addEventListener('click', switchToSettings);
 
   // Dashboard and Guest List nav tabs → hide settings when activated
   document.getElementById('nav-tab-dashboard')?.addEventListener('click', onLeavingSettings);
   document.getElementById('nav-tab-guest-list')?.addEventListener('click', onLeavingSettings);
+
+  // Operators sub-tab within Settings
+  document.getElementById('settings-subtab-operators')?.addEventListener('click', activateOperatorsPanel);
 
   // Add Operator button
   document.getElementById('op-add-btn')?.addEventListener('click', () => showForm('add'));

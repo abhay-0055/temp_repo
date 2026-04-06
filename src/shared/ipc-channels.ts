@@ -66,9 +66,11 @@ export const IpcChannels = {
   WA_CONFIG_GET:            'wa-config:get',
   WA_CONFIG_SAVE:           'wa-config:save',
 
-  // --- Asset uploads ---
+  // --- Asset library ---
+  ASSET_LIST:               'asset:list',
   ASSET_UPLOAD_LOGO:        'asset:upload-logo',
   ASSET_UPLOAD_MUSIC:       'asset:upload-music',
+  ASSET_REMOVE:             'asset:remove',
   ASSET_UPLOAD_MOVEMENT_PREVIEW: 'asset:upload-movement-preview',
 
   // --- ngrok tunnel ---

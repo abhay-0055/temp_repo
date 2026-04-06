@@ -96,6 +96,14 @@ CREATE TABLE IF NOT EXISTS whatsapp_config (
 INSERT OR IGNORE INTO whatsapp_config (id, updated_at)
 VALUES (1, datetime('now'));
 
+CREATE TABLE IF NOT EXISTS assets (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  type        TEXT    NOT NULL CHECK (type IN ('logo', 'music')),
+  filename    TEXT    NOT NULL,
+  stored_name TEXT    NOT NULL UNIQUE,
+  created_at  TEXT    NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS esp32_config (
   id         INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   port_path  TEXT    NOT NULL DEFAULT '',

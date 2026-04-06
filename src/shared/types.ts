@@ -158,6 +158,24 @@ export interface DashboardData {
 }
 
 // ---------------------------------------------------------------------------
+// Asset library types (FR-15)
+// ---------------------------------------------------------------------------
+
+export interface AssetItem {
+  id: number;
+  type: 'logo' | 'music';
+  filename: string;
+  /** app-protocol URL safe to use in the renderer; raw FS path never exposed */
+  url: string;
+  createdAt: string;
+}
+
+export interface AssetLibrary {
+  logos: AssetItem[];
+  music: AssetItem[];
+}
+
+// ---------------------------------------------------------------------------
 // Kiosk IPC payload types (main → kiosk renderer)
 // ---------------------------------------------------------------------------
 

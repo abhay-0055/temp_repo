@@ -1,4 +1,5 @@
-import { app } from 'electron';
+import { app, protocol, net } from 'electron';
+import * as path from 'path';
 import { initDb } from './services/db';
 import { logger } from './services/logger';
 import { startWebhookServer } from './services/webhook-server';
@@ -6,6 +7,12 @@ import { startHardwarePolling, stopHardwarePolling } from './services/hardware-s
 import { initSessionManager } from './services/session-manager';
 import { registerIpcHandlers } from './ipc';
 import { createOperatorWindow, getOperatorWindow } from './windows';
+
+// Register the asset:// scheme before the app is ready so Electron allows it
+// in CSP and the renderer can use it for logo/music display.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'asset', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
 
 // Set app name before anything reads getPath('userData'), so the path is
 // ~/.config/videobooth/ rather than ~/.config/Electron/ when launched via
@@ -21,6 +28,17 @@ const MODULE = 'Main';
 async function onReady(): Promise<void> {
   logger.init();
   logger.info(MODULE, 'App ready — initialising services');
+
+  // Serve asset files (logos, music) via asset://<subdir>/<filename>.
+  // The raw filesystem path is never sent to the renderer — it only sees
+  // the asset:// URL. path.basename() prevents path traversal.
+  protocol.handle('asset', (request) => {
+    const url     = new URL(request.url);
+    const subdir  = url.hostname;                                      // 'logos' | 'music'
+    const filename = path.basename(decodeURIComponent(url.pathname.slice(1)));
+    const filePath = path.join(app.getPath('userData'), 'assets', subdir, filename);
+    return net.fetch(`file://${filePath}`);
+  });
 
   registerIpcHandlers();
 

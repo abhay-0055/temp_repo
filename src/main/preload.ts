@@ -16,6 +16,8 @@ import type {
   PaginatedSessions,
   GuestListFilterData,
   User,
+  AssetLibrary,
+  AssetItem,
 } from '../shared/types';
 
 contextBridge.exposeInMainWorld('videobooth', {
@@ -88,6 +90,20 @@ contextBridge.exposeInMainWorld('videobooth', {
 
     delete: (token: string, id: number): Promise<{ success: boolean; error?: string }> =>
       ipcRenderer.invoke(IpcChannels.OPERATORS_DELETE, token, id),
+  },
+
+  assets: {
+    list: (token: string): Promise<AssetLibrary> =>
+      ipcRenderer.invoke(IpcChannels.ASSET_LIST, token),
+
+    uploadLogo: (token: string): Promise<{ success: boolean; asset?: AssetItem; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.ASSET_UPLOAD_LOGO, token),
+
+    uploadMusic: (token: string): Promise<{ success: boolean; asset?: AssetItem; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.ASSET_UPLOAD_MUSIC, token),
+
+    remove: (token: string, id: number): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.ASSET_REMOVE, token, id),
   },
 
   kiosk: {

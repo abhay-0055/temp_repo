@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' file: blob:" />
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset:; media-src 'self' file: blob: asset:" />
   <title>VideoBooth — Operator</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -880,6 +880,169 @@
       transition: border-color 0.15s, color 0.15s;
     }
     .op-cancel-btn:hover { border-color: #555; color: #e5e5e5; }
+
+    /* =========================================================
+       SETTINGS — SUB-NAVIGATION (Operators / Assets / …)
+       ========================================================= */
+    .settings-subnav {
+      flex-shrink: 0;
+      display: flex;
+      border-bottom: 1px solid #2e2e2e;
+    }
+
+    .settings-subtab {
+      padding: 7px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #666;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .settings-subtab:hover { color: #bbb; }
+    .settings-subtab.active { color: #e5e5e5; border-bottom-color: #2563eb; }
+
+    /* Each sub-panel takes the remaining height */
+    .settings-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* =========================================================
+       SETTINGS — ASSETS TAB
+       ========================================================= */
+    .asset-content {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .asset-section {
+      background: #1a1a1a;
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .asset-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .asset-section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e5e5e5;
+    }
+
+    /* Logo card grid */
+    .asset-logo-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .asset-logo-card {
+      background: #111;
+      border: 1px solid #2e2e2e;
+      border-radius: 6px;
+      padding: 10px;
+      width: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .asset-logo-img {
+      width: 110px;
+      height: 70px;
+      object-fit: contain;
+      border-radius: 4px;
+      background: repeating-conic-gradient(#1e1e1e 0% 25%, #141414 0% 50%) 0 0 / 12px 12px;
+    }
+
+    .asset-logo-name {
+      font-size: 11px;
+      color: #aaa;
+      text-align: center;
+      word-break: break-all;
+      width: 100%;
+    }
+
+    .asset-empty {
+      color: #444;
+      font-size: 13px;
+      padding: 16px 0;
+    }
+
+    /* Music list */
+    .asset-music-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid #222;
+    }
+    .asset-music-item:last-child { border-bottom: none; }
+
+    .asset-music-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+      color: #555;
+    }
+
+    .asset-music-name {
+      flex: 1;
+      font-size: 13px;
+      color: #d1d5db;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .asset-remove-btn {
+      background: #1c0a0a;
+      border: 1px solid #450a0a;
+      border-radius: 4px;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 4px 10px;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .asset-remove-btn:hover { background: #2a1010; border-color: #7f1d1d; }
+
+    .asset-info-note {
+      font-size: 12px;
+      color: #444;
+      line-height: 1.55;
+      border-top: 1px solid #1e1e1e;
+      padding-top: 12px;
+    }
+
+    .asset-error {
+      background: #2a1010;
+      border: 1px solid #6b2020;
+      border-radius: 6px;
+      color: #f87171;
+      font-size: 13px;
+      padding: 8px 12px;
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -1094,69 +1257,123 @@
     </div><!-- /tab-guest-list -->
 
     <!-- =====================================================================
-         SETTINGS TAB CONTENT (Admin only — Operators management)
+         SETTINGS TAB CONTENT (Admin only — Operators + Assets)
          ===================================================================== -->
     <div id="tab-settings">
 
-      <div class="settings-toolbar">
-        <span class="settings-heading">Operator Management</span>
-        <button id="op-add-btn" class="op-add-btn">+ Add Operator</button>
+      <!-- Settings sub-navigation -->
+      <div class="settings-subnav">
+        <span id="settings-subtab-operators" class="settings-subtab active">Operators</span>
+        <span id="settings-subtab-assets"    class="settings-subtab">Assets</span>
       </div>
 
-      <div class="op-layout">
+      <!-- ── Operators panel ─────────────────────────────────────────────── -->
+      <div id="settings-panel-operators" class="settings-panel">
 
-        <!-- Operators table -->
-        <div class="op-table-col">
-          <div class="gl-table-panel">
-            <div class="gl-table-wrap">
-              <table class="gl-table">
-                <thead>
-                  <tr>
-                    <th>Full Name</th>
-                    <th>Username</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="op-tbody">
-                  <tr><td colspan="4" class="gl-cell-empty">Open the Settings tab to load operators</td></tr>
-                </tbody>
-              </table>
+        <div class="settings-toolbar">
+          <span class="settings-heading">Operator Management</span>
+          <button id="op-add-btn" class="op-add-btn">+ Add Operator</button>
+        </div>
+
+        <div class="op-layout">
+
+          <!-- Operators table -->
+          <div class="op-table-col">
+            <div class="gl-table-panel">
+              <div class="gl-table-wrap">
+                <table class="gl-table">
+                  <thead>
+                    <tr>
+                      <th>Full Name</th>
+                      <th>Username</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="op-tbody">
+                    <tr><td colspan="4" class="gl-cell-empty">Open the Settings tab to load operators</td></tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
+
+          <!-- Add / Edit form panel -->
+          <div id="op-form-panel" class="op-form-panel">
+            <div class="op-form-title" id="op-form-title">Add Operator</div>
+            <div id="op-form-error" class="op-form-error"></div>
+            <div class="field">
+              <label for="op-field-name">Full Name</label>
+              <input id="op-field-name" type="text" autocomplete="off" placeholder="e.g., Alice Santos" />
+            </div>
+            <div class="field">
+              <label for="op-field-username">Username</label>
+              <input id="op-field-username" type="text" autocomplete="off" spellcheck="false" placeholder="e.g., alice.santos" />
+            </div>
+            <div class="field">
+              <label for="op-field-password" id="op-password-label">Password</label>
+              <input id="op-field-password" type="password" autocomplete="new-password" />
+            </div>
+            <div class="field">
+              <label for="op-field-confirm">Confirm Password</label>
+              <input id="op-field-confirm" type="password" autocomplete="new-password" />
+            </div>
+            <div class="field">
+              <label>Role</label>
+              <input type="text" value="Operator" readonly tabindex="-1" class="op-role-readonly" />
+            </div>
+            <div class="op-form-btns">
+              <button id="op-save-btn" class="op-save-btn">Save</button>
+              <button id="op-cancel-btn" class="op-cancel-btn">Cancel</button>
+            </div>
+          </div>
+
+        </div><!-- /op-layout -->
+
+      </div><!-- /settings-panel-operators -->
+
+      <!-- ── Assets panel ────────────────────────────────────────────────── -->
+      <div id="settings-panel-assets" class="settings-panel" style="display:none">
+
+        <div class="settings-toolbar">
+          <span class="settings-heading">Asset Library</span>
         </div>
 
-        <!-- Add / Edit form panel -->
-        <div id="op-form-panel" class="op-form-panel">
-          <div class="op-form-title" id="op-form-title">Add Operator</div>
-          <div id="op-form-error" class="op-form-error"></div>
-          <div class="field">
-            <label for="op-field-name">Full Name</label>
-            <input id="op-field-name" type="text" autocomplete="off" placeholder="e.g., Alice Santos" />
-          </div>
-          <div class="field">
-            <label for="op-field-username">Username</label>
-            <input id="op-field-username" type="text" autocomplete="off" spellcheck="false" placeholder="e.g., alice.santos" />
-          </div>
-          <div class="field">
-            <label for="op-field-password" id="op-password-label">Password</label>
-            <input id="op-field-password" type="password" autocomplete="new-password" />
-          </div>
-          <div class="field">
-            <label for="op-field-confirm">Confirm Password</label>
-            <input id="op-field-confirm" type="password" autocomplete="new-password" />
-          </div>
-          <div class="field">
-            <label>Role</label>
-            <input type="text" value="Operator" readonly tabindex="-1" class="op-role-readonly" />
-          </div>
-          <div class="op-form-btns">
-            <button id="op-save-btn" class="op-save-btn">Save</button>
-            <button id="op-cancel-btn" class="op-cancel-btn">Cancel</button>
-          </div>
-        </div>
+        <div class="asset-content">
 
-      </div><!-- /op-layout -->
+          <!-- Logo Library -->
+          <div class="asset-section">
+            <div class="asset-section-header">
+              <span class="asset-section-title">Logo Library</span>
+              <button id="asset-upload-logo-btn" class="op-add-btn">+ Upload Logo</button>
+            </div>
+            <div id="asset-logo-error" class="asset-error"></div>
+            <div id="asset-logo-grid" class="asset-logo-grid">
+              <span class="asset-empty">No logos uploaded yet.</span>
+            </div>
+          </div>
+
+          <!-- Music Library -->
+          <div class="asset-section">
+            <div class="asset-section-header">
+              <span class="asset-section-title">Music Library</span>
+              <button id="asset-upload-music-btn" class="op-add-btn">+ Upload Music</button>
+            </div>
+            <div id="asset-music-error" class="asset-error"></div>
+            <div id="asset-music-list">
+              <span class="asset-empty">No music uploaded yet.</span>
+            </div>
+          </div>
+
+          <!-- Info note -->
+          <p class="asset-info-note">
+            Files are selected via the Electron system dialog — no raw filesystem path is exposed to this window.
+            Assets are stored locally alongside the database and are not synced to the cloud.
+          </p>
+
+        </div><!-- /asset-content -->
+
+      </div><!-- /settings-panel-assets -->
 
     </div><!-- /tab-settings -->
 
@@ -1179,5 +1396,6 @@
   <script src="dashboard.js"></script>
   <script src="guest-list.js"></script>
   <script src="operators.js"></script>
+  <script src="assets.js"></script>
 </body>
 </html>

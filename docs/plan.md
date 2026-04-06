@@ -124,12 +124,15 @@ Each phase targets a vertical slice of working, testable functionality.
 
 ---
 
-## Phase 12 — Settings: Asset Uploads 🔲
+## Phase 12 — Settings: Asset Uploads ✅
 **Goal:** Admin can upload logo PNGs and background music MP3s (FR-15).
 
-- IPC handlers: `asset:upload-logo`, `asset:upload-music` — Electron file dialog → copy to app assets dir → update DB path
-- Settings → Assets tab UI: logo library (≤5 slots), music library, remove buttons
-- AC-13: Upload without accessing OS filesystem outside the app
+- `assets` table in DB stores filename + UUID-based `stored_name`; raw path never leaves main process
+- IPC handlers: `asset:list`, `asset:upload-logo`, `asset:upload-music`, `asset:remove` — Electron file dialog → validate size → copy to `userData/assets/{logos,music}/` → insert/delete DB row
+- `asset://` custom protocol serves files to renderer; `path.basename()` prevents path traversal
+- Settings tab restructured with Operators / Assets sub-navigation
+- Settings → Assets tab UI: Logo Library card grid (≤5 slots, thumbnail preview) + Music Library list + info note
+- AC-13: Upload without accessing OS filesystem outside the app ✅
 
 ---
 
@@ -168,7 +171,7 @@ Each phase targets a vertical slice of working, testable functionality.
 | Phase | Feature | Status |
 |---|---|---|
 | 11 | Operator Management (FR-14) | ✅ Complete |
-| 12 | Asset Uploads (FR-15) | 🔲 Not started |
+| 12 | Asset Uploads (FR-15) | ✅ Complete |
 | 13 | Movement Management (FR-16) | 🔲 Not started |
 | 14 | Event Management (FR-17) | 🔲 Not started |
 | 15 | WhatsApp Credentials (FR-18) | 🔲 Not started |

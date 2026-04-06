@@ -19,7 +19,7 @@ Live status of all feature requirements and phases.
 | 9 | Session state machine | ✅ Complete |
 | 10 | Guest List (FR-13) | ✅ Complete |
 | 11 | Settings: Operator Management (FR-14) | ✅ Complete |
-| 12 | Settings: Asset Uploads (FR-15) | 🔲 Not started |
+| 12 | Settings: Asset Uploads (FR-15) | ✅ Complete |
 | 13 | Settings: Movement Management (FR-16) | 🔲 Not started |
 | 14 | Settings: Event Management (FR-17) | 🔲 Not started |
 | 15 | Settings: WhatsApp Credentials (FR-18) | 🔲 Not started |
@@ -44,7 +44,7 @@ Live status of all feature requirements and phases.
 | FR-12 | Dashboard (event details, hw status, session counts) | ✅ Complete | AC-10 |
 | FR-13 | Guest List (filter, play, resend, delete, PDF export) | ✅ Complete | AC-11 |
 | FR-14 | Operator management (create, edit, deactivate) | ✅ Complete | AC-12 |
-| FR-15 | Asset uploads (logo PNGs, music MP3s) | 🔲 Not started | AC-13 |
+| FR-15 | Asset uploads (logo PNGs, music MP3s) | ✅ Complete | AC-13 |
 | FR-16 | Movement management (create, edit, delete, preview) | 🔲 Not started | — |
 | FR-17 | Event management (config, logos, music, activate) | 🔲 Not started | AC-14 |
 | FR-18 | WhatsApp + ngrok credentials settings | 🔲 Not started | AC-15 |
@@ -69,7 +69,7 @@ Live status of all feature requirements and phases.
 | AC-10 | Dashboard has no editable controls except Open Kiosk button | ✅ |
 | AC-11 | Admin can filter Guest List, play video in-app, re-send, export PDF | ✅ |
 | AC-12 | Admin creates operator account; operator can log in | ✅ |
-| AC-13 | Admin uploads logo/music without OS filesystem access outside app | 🔲 |
+| AC-13 | Admin uploads logo/music without OS filesystem access outside app | ✅ |
 | AC-14 | Admin creates event with full config; event directory created on save | 🔲 |
 | AC-15 | Updating WA credentials restarts ngrok tunnel | 🔲 |
 | AC-16 | Hardware indicators update within 3 s of USB disconnect | ✅ |
@@ -123,3 +123,28 @@ Live status of all feature requirements and phases.
 - [x] `operators.js` loaded as script in `index.html`
 - [x] `setupOperatorsTab()` called from `dashboard.ts` `initDashboard()` after login
 - [x] AC-12: Admin creates operator account; operator can log in with those credentials
+
+---
+
+## Phase 12 Session Checklist
+
+### FR-15 — Asset Library (Logo PNGs + Music MP3s)
+
+- [x] `assets` table added to DB schema (`id`, `type`, `filename`, `stored_name`, `created_at`)
+- [x] `asset:list` — returns `{ logos, music }` with `asset://` URLs; raw FS path never leaves main process (admin only)
+- [x] `asset:upload-logo` — opens Electron dialog (PNG filter), validates ≤ 2 MB, copies to `userData/assets/logos/<uuid>.png`, inserts DB row (admin only)
+- [x] `asset:upload-music` — opens Electron dialog (MP3 filter), validates ≤ 20 MB, copies to `userData/assets/music/<uuid>.mp3`, inserts DB row (admin only)
+- [x] `asset:remove` — deletes file from disk + removes DB row (admin only)
+- [x] Max 5 logos enforced in `asset:upload-logo` handler; error returned to renderer
+- [x] `window.videobooth.assets` bridge exposed in `preload.ts` (`list`, `uploadLogo`, `uploadMusic`, `remove`)
+- [x] `asset://` custom protocol registered with `protocol.registerSchemesAsPrivileged` + `protocol.handle`; `path.basename()` prevents path traversal
+- [x] CSP updated: `img-src 'self' asset:` and `media-src 'self' file: blob: asset:`
+- [x] `AssetItem` and `AssetLibrary` types added to `shared/types.ts`
+- [x] `ASSET_LIST` and `ASSET_REMOVE` channels added to `shared/ipc-channels.ts`
+- [x] Settings tab restructured with Operators / Assets sub-navigation
+- [x] `ipc/assets.ts` registered in `ipc/index.ts`
+- [x] Logo Library: card grid with thumbnail (`<img src="asset://logos/…">`), filename, Remove button; disabled upload button when 5 slots full
+- [x] Music Library: list with filename, Remove button; upload adds to list
+- [x] Info note displayed: Electron dialog usage, local storage, no cloud sync
+- [x] `assets.js` loaded as script in `index.html`; `setupAssetsSubTab()` called from `dashboard.ts` after login
+- [x] AC-13: Admin uploads logo PNG and music MP3 without navigating the OS filesystem outside the app
