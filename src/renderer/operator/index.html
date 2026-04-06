@@ -1043,6 +1043,102 @@
       padding: 8px 12px;
       display: none;
     }
+
+    /* =========================================================
+       SETTINGS — MOVEMENTS TAB
+       ========================================================= */
+
+    .mv-serial-cell {
+      font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', monospace;
+      font-size: 12px;
+      color: #93c5fd;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mv-preview-badge {
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+    }
+    .mv-badge-yes  { background: #14532d; border: 1px solid #16a34a; color: #4ade80; }
+    .mv-badge-none { color: #444; }
+
+    /* Form preview area */
+    .mv-preview-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mv-preview-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #aaa;
+    }
+
+    .mv-preview-note {
+      font-size: 11px;
+      color: #555;
+    }
+
+    #mv-preview-area {
+      background: #111;
+      border: 1px dashed #333;
+      border-radius: 6px;
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .mv-preview-empty {
+      font-size: 12px;
+      color: #444;
+      padding: 16px;
+    }
+
+    .mv-preview-media {
+      max-width: 100%;
+      max-height: 140px;
+      border-radius: 4px;
+      object-fit: contain;
+    }
+
+    .mv-preview-btns {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .mv-browse-btn {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 6px 12px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .mv-browse-btn:hover:not(:disabled) { border-color: #555; color: #e5e5e5; }
+    .mv-browse-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #mv-remove-preview-btn {
+      background: transparent;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 4px 0;
+      display: none;
+    }
+    #mv-remove-preview-btn:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -1263,8 +1359,9 @@
 
       <!-- Settings sub-navigation -->
       <div class="settings-subnav">
-        <span id="settings-subtab-operators" class="settings-subtab active">Operators</span>
-        <span id="settings-subtab-assets"    class="settings-subtab">Assets</span>
+        <span id="settings-subtab-operators"  class="settings-subtab active">Operators</span>
+        <span id="settings-subtab-assets"     class="settings-subtab">Assets</span>
+        <span id="settings-subtab-movements"  class="settings-subtab">Movements</span>
       </div>
 
       <!-- ── Operators panel ─────────────────────────────────────────────── -->
@@ -1375,6 +1472,76 @@
 
       </div><!-- /settings-panel-assets -->
 
+      <!-- ── Movements panel ───────────────────────────────────────────────── -->
+      <div id="settings-panel-movements" class="settings-panel" style="display:none">
+
+        <div class="settings-toolbar">
+          <span class="settings-heading">Robot Arm Movements</span>
+          <button id="mv-add-btn" class="op-add-btn">+ Add Movement</button>
+        </div>
+
+        <div class="op-layout">
+
+          <!-- Movements table -->
+          <div class="op-table-col">
+            <div class="gl-table-panel">
+              <div class="gl-table-wrap">
+                <table class="gl-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Serial Command</th>
+                      <th>Preview</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mv-tbody">
+                    <tr><td colspan="4" class="gl-cell-empty">Open the Movements tab to load</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Add / Edit form panel -->
+          <div id="mv-form-panel" class="op-form-panel">
+            <div class="op-form-title" id="mv-form-title">Add Movement</div>
+            <div id="mv-form-error" class="op-form-error"></div>
+
+            <div class="field">
+              <label for="mv-field-name">Movement Name</label>
+              <input id="mv-field-name" type="text" autocomplete="off" placeholder="e.g., Slow Sweep" />
+            </div>
+
+            <div class="field">
+              <label for="mv-field-serial">Serial Command (ASCII)</label>
+              <input id="mv-field-serial" type="text" autocomplete="off" spellcheck="false"
+                     placeholder="e.g., SWEEP_SLOW" style="font-family:monospace" />
+              <span style="font-size:11px;color:#555">Sent verbatim to ESP32 over USB serial. Case-sensitive.</span>
+            </div>
+
+            <div class="field mv-preview-section">
+              <span class="mv-preview-label">Preview Asset <span style="color:#555;font-weight:400">(optional)</span></span>
+              <div id="mv-preview-area">
+                <span class="mv-preview-empty">No preview — optional</span>
+              </div>
+              <div class="mv-preview-btns">
+                <button id="mv-browse-btn" class="mv-browse-btn" type="button">Browse…</button>
+                <button id="mv-remove-preview-btn" type="button">Remove preview</button>
+              </div>
+              <span class="mv-preview-note">GIF or MP4 · max 20 MB · shown on the kiosk movement-selection screen as a looping preview.</span>
+            </div>
+
+            <div class="op-form-btns">
+              <button id="mv-save-btn" class="op-save-btn">Save</button>
+              <button id="mv-cancel-btn" class="op-cancel-btn">Cancel</button>
+            </div>
+          </div>
+
+        </div><!-- /op-layout -->
+
+      </div><!-- /settings-panel-movements -->
+
     </div><!-- /tab-settings -->
 
   </div><!-- /dashboard-view -->
@@ -1397,5 +1564,6 @@
   <script src="guest-list.js"></script>
   <script src="operators.js"></script>
   <script src="assets.js"></script>
+  <script src="movements.js"></script>
 </body>
 </html>

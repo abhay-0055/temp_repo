@@ -136,12 +136,16 @@ Each phase targets a vertical slice of working, testable functionality.
 
 ---
 
-## Phase 13 — Settings: Movement Management 🔲
+## Phase 13 — Settings: Movement Management ✅
 **Goal:** Admin can create, edit, and delete movement definitions (FR-16).
 
 - IPC handlers: `movements:list`, `movements:create`, `movements:update`, `movements:delete`
-- Optional preview asset upload (`asset:upload-movement-preview`)
-- Settings → Movements tab UI: table + add/edit form with serial command field
+- Optional preview asset upload (`asset:upload-movement-preview`) — GIF/MP4, max 20 MB, stored in `userData/assets/movement-previews/`, served via `asset://` protocol
+- Serial command stored and sent verbatim (case-sensitive)
+- Delete removes from `event_movements` join table + cleans up preview file from disk
+- Settings sub-navigation extended to Operators / Assets / Movements
+- Settings → Movements tab UI: table (Name · Serial Command · Preview badge · Actions) + right-side add/edit form with preview area (GIF renders as `<img>`, MP4 as `<video autoplay muted loop>`)
+- Kiosk CSP updated to allow `asset:` in `img-src` and `media-src`
 
 ---
 
@@ -172,6 +176,6 @@ Each phase targets a vertical slice of working, testable functionality.
 |---|---|---|
 | 11 | Operator Management (FR-14) | ✅ Complete |
 | 12 | Asset Uploads (FR-15) | ✅ Complete |
-| 13 | Movement Management (FR-16) | 🔲 Not started |
+| 13 | Movement Management (FR-16) | ✅ Complete |
 | 14 | Event Management (FR-17) | 🔲 Not started |
 | 15 | WhatsApp Credentials (FR-18) | 🔲 Not started |

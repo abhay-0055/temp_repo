@@ -2,7 +2,7 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 12 (Asset Library):** The Settings tab now has Operators and Assets sub-tabs. Admins can upload logo PNGs (up to 5, max 2 MB each) and background music MP3s (max 20 MB) through an Electron file dialog — no raw filesystem path is ever exposed to the renderer. Uploaded assets are served via a custom `asset://` protocol and stored in `userData/assets/`. Next: Phase 13 (Settings — Movement Management).
+> **Current state — Phase 13 (Movement Management):** The Settings tab now has Operators, Assets, and Movements sub-tabs. Admins can create, edit, and delete robot arm movement definitions — each with a name, a verbatim serial command (sent to the ESP32), and an optional GIF/MP4 looping preview (max 20 MB, stored in `userData/assets/movement-previews/` and served via `asset://`). Next: Phase 14 (Settings — Event Management).
 
 ## Prerequisites
 
@@ -54,7 +54,7 @@ src/
   main/
     index.ts              — app entry: creates OperatorWindow, starts hardware polling
     windows.ts            — BrowserWindow factories + references (avoids circular imports)
-    preload.ts            — contextBridge: exposes window.videobooth.auth.* + dashboard.* + guestList.* + operators.* + assets.* + kiosk.*
+    preload.ts            — contextBridge: exposes window.videobooth.auth.* + dashboard.* + guestList.* + operators.* + assets.* + movements.* + kiosk.*
     services/
       db.ts               — SQLite init, full 8-table schema (incl. assets, esp32_config)
       logger.ts           — structured logger (file rotation + IPC broadcast to all windows)
@@ -74,14 +74,16 @@ src/
       guest-list.ts       — guest-list:filter-data, guest-sessions:list/resend/delete/export-pdf (admin only)
       operators.ts        — operators:list/create/update/deactivate/delete (admin only)
       assets.ts           — asset:list/upload-logo/upload-music/remove (admin only); asset:// protocol handler
+      movements.ts        — movements:list/create/update/delete + asset:upload-movement-preview (admin only)
   renderer/
     operator/
-      index.html          — login form + dashboard + guest list + settings (operators + assets) UI
+      index.html          — login form + dashboard + guest list + settings (operators + assets + movements) UI
       login.ts            — renderer auth script (script-mode TS)
       dashboard.ts        — dashboard renderer: event details, hw status, activity log, kiosk btn, tab init
       guest-list.ts       — guest list renderer: tab switching, filter bar, paginated table, video modal, PDF export
       operators.ts        — operators sub-tab renderer: operators table, add/edit form panel
       assets.ts           — assets sub-tab renderer: logo card grid, music list, upload/remove actions
+      movements.ts        — movements sub-tab renderer: movements table, add/edit form, preview upload/display
     kiosk/
       index.html          — full 5-screen kiosk UI (QR Home → Movement Preview → Get Ready → Countdown → Recording → Video Preview)
       kiosk.ts            — state machine: IPC listeners + dev overlay (backtick to toggle)

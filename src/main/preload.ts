@@ -18,6 +18,7 @@ import type {
   User,
   AssetLibrary,
   AssetItem,
+  Movement,
 } from '../shared/types';
 
 contextBridge.exposeInMainWorld('videobooth', {
@@ -104,6 +105,32 @@ contextBridge.exposeInMainWorld('videobooth', {
 
     remove: (token: string, id: number): Promise<{ success: boolean; error?: string }> =>
       ipcRenderer.invoke(IpcChannels.ASSET_REMOVE, token, id),
+  },
+
+  movements: {
+    list: (token: string): Promise<Movement[]> =>
+      ipcRenderer.invoke(IpcChannels.MOVEMENTS_LIST, token),
+
+    uploadPreview: (token: string): Promise<{ success: boolean; url?: string; filename?: string; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.ASSET_UPLOAD_MOVEMENT_PREVIEW, token),
+
+    create: (
+      token: string,
+      name: string,
+      serialCommand: string,
+      previewAssetUrl: string | null,
+    ): Promise<{ success: boolean; movement?: Movement; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.MOVEMENTS_CREATE, token, name, serialCommand, previewAssetUrl),
+
+    update: (
+      token: string,
+      id: number,
+      fields: { name?: string; serialCommand?: string; previewAssetUrl?: string | null },
+    ): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.MOVEMENTS_UPDATE, token, id, fields),
+
+    delete: (token: string, id: number): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.MOVEMENTS_DELETE, token, id),
   },
 
   kiosk: {

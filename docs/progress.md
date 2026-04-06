@@ -20,7 +20,7 @@ Live status of all feature requirements and phases.
 | 10 | Guest List (FR-13) | ✅ Complete |
 | 11 | Settings: Operator Management (FR-14) | ✅ Complete |
 | 12 | Settings: Asset Uploads (FR-15) | ✅ Complete |
-| 13 | Settings: Movement Management (FR-16) | 🔲 Not started |
+| 13 | Settings: Movement Management (FR-16) | ✅ Complete |
 | 14 | Settings: Event Management (FR-17) | 🔲 Not started |
 | 15 | Settings: WhatsApp Credentials (FR-18) | 🔲 Not started |
 
@@ -45,7 +45,7 @@ Live status of all feature requirements and phases.
 | FR-13 | Guest List (filter, play, resend, delete, PDF export) | ✅ Complete | AC-11 |
 | FR-14 | Operator management (create, edit, deactivate) | ✅ Complete | AC-12 |
 | FR-15 | Asset uploads (logo PNGs, music MP3s) | ✅ Complete | AC-13 |
-| FR-16 | Movement management (create, edit, delete, preview) | 🔲 Not started | — |
+| FR-16 | Movement management (create, edit, delete, preview) | ✅ Complete | — |
 | FR-17 | Event management (config, logos, music, activate) | 🔲 Not started | AC-14 |
 | FR-18 | WhatsApp + ngrok credentials settings | 🔲 Not started | AC-15 |
 | FR-19 | Activity log feed (colour-coded, live) | ✅ Complete | — |
@@ -148,3 +148,28 @@ Live status of all feature requirements and phases.
 - [x] Info note displayed: Electron dialog usage, local storage, no cloud sync
 - [x] `assets.js` loaded as script in `index.html`; `setupAssetsSubTab()` called from `dashboard.ts` after login
 - [x] AC-13: Admin uploads logo PNG and music MP3 without navigating the OS filesystem outside the app
+
+---
+
+## Phase 13 Session Checklist
+
+### FR-16 — Movement Management
+
+- [x] `ipc/movements.ts` registered in `ipc/index.ts`
+- [x] `movements:list` — returns all movements ordered by name (admin only)
+- [x] `asset:upload-movement-preview` — opens Electron dialog (GIF/MP4 filter), validates ≤ 20 MB, copies to `userData/assets/movement-previews/<uuid>.<ext>`, returns `asset://movement-previews/<storedName>` URL (admin only)
+- [x] `movements:create` — inserts movement row; serial command stored verbatim, case-sensitive (admin only)
+- [x] `movements:update` — partial update (name, serialCommand, previewAssetUrl); deletes old preview file from disk when replaced or cleared (admin only)
+- [x] `movements:delete` — removes `event_movements` join rows, deletes movement row, cleans up preview file (admin only)
+- [x] `window.videobooth.movements` bridge exposed in `preload.ts` (`list`, `uploadPreview`, `create`, `update`, `delete`)
+- [x] Preview files served via existing `asset://` custom protocol under `movement-previews` subdir (no additional protocol registration required)
+- [x] Kiosk CSP updated: `img-src` and `media-src` now include `asset:` to display GIF/MP4 previews
+- [x] `Movement` type imported in `preload.ts`
+- [x] Settings sub-navigation extended with Movements tab (Operators / Assets / Movements)
+- [x] `settings-panel-movements` panel added to `index.html`
+- [x] Movements table: Name · Serial Command (monospace) · Preview badge (✓ / —) · Edit · Delete
+- [x] Add/Edit form: Movement Name, Serial Command with case-sensitive note, optional preview asset upload area (Browse / Remove preview)
+- [x] Preview area renders `<img>` for GIF and `<video autoplay muted loop>` for MP4
+- [x] `activateOperatorsPanel()` and `activateAssetsPanel()` updated to also hide/deactivate the Movements panel
+- [x] `movements.js` loaded as script in `index.html`; `setupMovementsSubTab()` called from `dashboard.ts` after login
+- [x] Delete confirms that movement will be removed from all assigned events

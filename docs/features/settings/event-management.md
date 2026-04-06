@@ -29,7 +29,7 @@ and an ordered movement list. Selects and activates any saved event.
 - Activating an event replaces the current active event (confirmed in UI with a note)
 - Logo position editor: drag-and-drop canvas + numeric pixel input (X / Y / W / H per logo)
 - AC-14: Admin creates event with logos, music, movements, and recording settings; event directory created on save
-
+- Repeat Guest Allowed Toggle set to "No" will prevent a guest whose phone number is already in the guest list from participating again. If it happens the repeat guest will receive a whatsapp message reply to "hello_photobooth", letting them know repeat isn't allowed. (it will search current event guest list every time a guest joins, if repeat toggle is set to "no". It is "Yes" by default.)
 ## UI Details
 
 ### Left Panel — Saved Events List

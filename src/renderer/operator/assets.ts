@@ -79,12 +79,12 @@ function setMusicError(msg: string): void {
 // ---------------------------------------------------------------------------
 
 function activateAssetsPanel(): void {
-  const opPanel    = document.getElementById('settings-panel-operators');
-  const assetPanel = document.getElementById('settings-panel-assets');
-  if (opPanel)    opPanel.style.display    = 'none';
-  if (assetPanel) assetPanel.style.display = 'flex';
+  document.getElementById('settings-panel-operators')?.style.setProperty('display', 'none');
+  document.getElementById('settings-panel-assets')?.style.setProperty('display', 'flex');
+  document.getElementById('settings-panel-movements')?.style.setProperty('display', 'none');
   document.getElementById('settings-subtab-operators')?.classList.remove('active');
   document.getElementById('settings-subtab-assets')?.classList.add('active');
+  document.getElementById('settings-subtab-movements')?.classList.remove('active');
   void loadAssets();
 }
 

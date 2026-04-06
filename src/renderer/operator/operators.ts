@@ -66,12 +66,12 @@ function opEscHtml(s: string): string {
 
 /** Show the Operators sub-panel within the Settings tab. */
 function activateOperatorsPanel(): void {
-  const opPanel    = document.getElementById('settings-panel-operators');
-  const assetPanel = document.getElementById('settings-panel-assets');
-  if (opPanel)    opPanel.style.display    = 'flex';
-  if (assetPanel) assetPanel.style.display = 'none';
+  document.getElementById('settings-panel-operators')?.style.setProperty('display', 'flex');
+  document.getElementById('settings-panel-assets')?.style.setProperty('display', 'none');
+  document.getElementById('settings-panel-movements')?.style.setProperty('display', 'none');
   document.getElementById('settings-subtab-operators')?.classList.add('active');
   document.getElementById('settings-subtab-assets')?.classList.remove('active');
+  document.getElementById('settings-subtab-movements')?.classList.remove('active');
   void loadOperators();
 }
 

@@ -34,7 +34,7 @@ async function onReady(): Promise<void> {
   // the asset:// URL. path.basename() prevents path traversal.
   protocol.handle('asset', (request) => {
     const url     = new URL(request.url);
-    const subdir  = url.hostname;                                      // 'logos' | 'music'
+    const subdir  = url.hostname;                                      // 'logos' | 'music' | 'movement-previews'
     const filename = path.basename(decodeURIComponent(url.pathname.slice(1)));
     const filePath = path.join(app.getPath('userData'), 'assets', subdir, filename);
     return net.fetch(`file://${filePath}`);

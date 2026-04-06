@@ -292,6 +292,13 @@ async function initDashboard(): Promise<void> {
   if (typeof setupAssetsSubTab === 'function') {
     setupAssetsSubTab();
   }
+
+  // Movements sub-tab setup (defined in movements.ts, loaded after this script)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const setupMovementsSubTab = (window as any).setupMovementsSubTab as (() => void) | undefined;
+  if (typeof setupMovementsSubTab === 'function') {
+    setupMovementsSubTab();
+  }
 }
 
 // Exposed so login.ts can call it after login succeeds.

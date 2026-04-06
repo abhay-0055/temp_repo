@@ -110,6 +110,23 @@ async function handleLogin(e: Event): Promise<void> {
   }
 }
 
+function resetToDefaultTab(): void {
+  // Always land on Dashboard regardless of which tab was active before logout.
+  const tabDash     = document.getElementById('tab-dashboard');
+  const tabGl       = document.getElementById('tab-guest-list');
+  const tabSettings = document.getElementById('tab-settings');
+  if (tabDash)     tabDash.style.display     = '';
+  if (tabGl)       tabGl.style.display       = 'none';
+  if (tabSettings) tabSettings.style.display = 'none';
+
+  document.getElementById('nav-tab-dashboard')?.classList.add('active');
+  document.getElementById('nav-tab-dashboard')?.setAttribute('aria-selected', 'true');
+  document.getElementById('nav-tab-guest-list')?.classList.remove('active');
+  document.getElementById('nav-tab-guest-list')?.setAttribute('aria-selected', 'false');
+  document.getElementById('nav-tab-settings')?.classList.remove('active');
+  document.getElementById('nav-tab-settings')?.setAttribute('aria-selected', 'false');
+}
+
 async function handleLogout(): Promise<void> {
   // Close the kiosk window before ending the session so it is never left open
   // without an active operator. Fire-and-forget — logout proceeds regardless.
@@ -122,6 +139,7 @@ async function handleLogout(): Promise<void> {
     await window.videobooth.auth.logout(sessionToken);
     sessionToken = null;
   }
+  resetToDefaultTab();
   (el<HTMLInputElement>('username')).value = '';
   (el<HTMLInputElement>('password')).value = '';
   setError('');
