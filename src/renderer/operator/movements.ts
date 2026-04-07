@@ -42,10 +42,25 @@ function mvSession(): VbSession | null { return (window as any)._vbSession as Vb
 // ---------------------------------------------------------------------------
 
 let mvEditingId: number | null = null;
-/** asset:// URL for the preview staged via Browse but not yet saved */
-let mvStagedPreviewUrl: string | null = null;
-/** asset:// URL of the preview that was on the movement when editing began */
-let mvOriginalPreviewUrl: string | null = null;
+
+/**
+ * Current effective preview URL shown in the form.
+ * null  = no preview / cleared by user.
+ */
+let mvCurrentPreviewUrl: string | null = null;
+
+/**
+ * True if the user has changed the preview since the form was opened
+ * (either by uploading a new file or clicking Remove).
+ * Only when this is true do we include previewAssetUrl in an update call.
+ */
+let mvPreviewChanged = false;
+
+/**
+ * Original filename from the most recent upload dialog (for display only).
+ * null when loading an existing preview from DB (we only have the asset:// URL then).
+ */
+let mvStagedFilename: string | null = null;
 
 // ---------------------------------------------------------------------------
 // DOM helpers
@@ -79,6 +94,14 @@ function mvSetFormSaving(saving: boolean): void {
   btn.textContent = saving ? 'Saving…' : 'Save';
 }
 
+/** Extract a display-friendly label from an asset:// URL (e.g. "GIF preview" / "MP4 preview"). */
+function mvLabelFromUrl(url: string): string {
+  const lower = url.toLowerCase();
+  if (lower.endsWith('.mp4')) return 'MP4 preview';
+  if (lower.endsWith('.gif')) return 'GIF preview';
+  return 'Preview loaded';
+}
+
 // ---------------------------------------------------------------------------
 // Panel switching
 // ---------------------------------------------------------------------------
@@ -87,10 +110,14 @@ function activateMovementsPanel(): void {
   document.getElementById('settings-panel-operators')?.style.setProperty('display', 'none');
   document.getElementById('settings-panel-assets')?.style.setProperty('display', 'none');
   document.getElementById('settings-panel-movements')?.style.setProperty('display', 'flex');
+  document.getElementById('settings-panel-events')?.style.setProperty('display', 'none');
+  document.getElementById('settings-panel-whatsapp')?.style.setProperty('display', 'none');
 
   document.getElementById('settings-subtab-operators')?.classList.remove('active');
   document.getElementById('settings-subtab-assets')?.classList.remove('active');
   document.getElementById('settings-subtab-movements')?.classList.add('active');
+  document.getElementById('settings-subtab-events')?.classList.remove('active');
+  document.getElementById('settings-subtab-whatsapp')?.classList.remove('active');
 
   void mvLoad();
 }
@@ -182,15 +209,15 @@ function mvShowForm(
   mv?: { id: number; name: string; serialCommand: string; previewUrl: string | null },
 ): void {
   mvEditingId = mode === 'edit' && mv ? mv.id : null;
-  mvStagedPreviewUrl = null;
-  mvOriginalPreviewUrl = mv?.previewUrl ?? null;
+  mvCurrentPreviewUrl = mv?.previewUrl ?? null;
+  mvPreviewChanged = false;
+  mvStagedFilename = null;
 
   mvEl('mv-form-title').textContent = mode === 'add' ? 'Add Movement' : 'Edit Movement';
   mvEl<HTMLInputElement>('mv-field-name').value = mv?.name ?? '';
   mvEl<HTMLInputElement>('mv-field-serial').value = mv?.serialCommand ?? '';
 
-  mvUpdatePreviewDisplay(mv?.previewUrl ?? null, null);
-
+  mvRefreshPreviewArea();
   mvSetFormError('');
   mvEl('mv-form-panel').style.display = 'flex';
   mvEl<HTMLInputElement>('mv-field-name').focus();
@@ -198,40 +225,56 @@ function mvShowForm(
 
 function mvHideForm(): void {
   mvEditingId = null;
-  mvStagedPreviewUrl = null;
-  mvOriginalPreviewUrl = null;
+  mvCurrentPreviewUrl = null;
+  mvPreviewChanged = false;
+  mvStagedFilename = null;
 
   mvEl('mv-form-panel').style.display = 'none';
   mvEl<HTMLInputElement>('mv-field-name').value = '';
   mvEl<HTMLInputElement>('mv-field-serial').value = '';
-  mvUpdatePreviewDisplay(null, null);
+  mvRefreshPreviewArea();
   mvSetFormError('');
 }
 
 /**
- * Refresh the preview display area.
- * @param savedUrl - asset:// URL already stored (on existing movement), or null
- * @param stagedUrl - asset:// URL just uploaded but not yet saved, or null
+ * Re-renders the preview area, filename chip, and Remove button to match current state.
  */
-function mvUpdatePreviewDisplay(savedUrl: string | null, stagedUrl: string | null): void {
-  const activeUrl = stagedUrl ?? savedUrl;
+function mvRefreshPreviewArea(): void {
   const area = document.getElementById('mv-preview-area');
+  const meta = document.getElementById('mv-preview-meta');
+  const filenameEl = document.getElementById('mv-preview-filename');
   const removeBtn = document.getElementById('mv-remove-preview-btn') as HTMLButtonElement | null;
   if (!area) return;
 
-  if (!activeUrl) {
-    area.innerHTML = '<span class="mv-preview-empty">No preview — optional</span>';
+  if (!mvCurrentPreviewUrl) {
+    area.innerHTML = `
+      <div class="mv-preview-placeholder">
+        <span class="mv-preview-placeholder-icon">▲</span>
+        <span>No preview — click Browse to upload</span>
+        <span class="mv-preview-note-inline">GIF or MP4 · max 20 MB</span>
+      </div>`;
+    area.classList.remove('has-media');
+    if (meta) meta.style.display = 'none';
     if (removeBtn) removeBtn.style.display = 'none';
     return;
   }
 
-  const isVideo = activeUrl.endsWith('.mp4');
+  const isVideo = mvCurrentPreviewUrl.toLowerCase().endsWith('.mp4');
   if (isVideo) {
     area.innerHTML =
-      `<video class="mv-preview-media" src="${mvEsc(activeUrl)}" autoplay muted loop playsinline></video>`;
+      `<video class="mv-preview-media" src="${mvEsc(mvCurrentPreviewUrl)}" autoplay muted loop playsinline
+        onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'mv-preview-placeholder',innerHTML:'<span style=\\'font-size:12px;color:#f87171\\'>⚠ Video failed to load</span>'}))"></video>`;
   } else {
     area.innerHTML =
-      `<img class="mv-preview-media" src="${mvEsc(activeUrl)}" alt="Movement preview" />`;
+      `<img class="mv-preview-media" src="${mvEsc(mvCurrentPreviewUrl)}" alt="Movement preview"
+        onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'mv-preview-placeholder',innerHTML:'<span style=\\'font-size:12px;color:#f87171\\'>⚠ Image failed to load</span>'}))"/>`;
+  }
+  area.classList.add('has-media');
+
+  // Filename chip
+  if (meta) meta.style.display = 'flex';
+  if (filenameEl) {
+    filenameEl.textContent = mvStagedFilename ?? mvLabelFromUrl(mvCurrentPreviewUrl);
   }
 
   if (removeBtn) removeBtn.style.display = 'inline-block';
@@ -251,8 +294,10 @@ async function mvHandleBrowsePreview(): Promise<void> {
   try {
     const result = await mvApi().uploadPreview(session.token);
     if (result.success && result.url) {
-      mvStagedPreviewUrl = result.url;
-      mvUpdatePreviewDisplay(mvOriginalPreviewUrl, mvStagedPreviewUrl);
+      mvCurrentPreviewUrl = result.url;
+      mvPreviewChanged = true;
+      mvStagedFilename = result.filename ?? null;
+      mvRefreshPreviewArea();
     } else if (result.error && result.error !== 'cancelled') {
       mvSetFormError(`Preview upload failed: ${result.error}`);
     }
@@ -264,9 +309,10 @@ async function mvHandleBrowsePreview(): Promise<void> {
 }
 
 function mvHandleRemovePreview(): void {
-  mvStagedPreviewUrl = null;
-  mvOriginalPreviewUrl = null;
-  mvUpdatePreviewDisplay(null, null);
+  mvCurrentPreviewUrl = null;
+  mvPreviewChanged = true;
+  mvStagedFilename = null;
+  mvRefreshPreviewArea();
 }
 
 async function mvHandleSave(): Promise<void> {
@@ -279,28 +325,23 @@ async function mvHandleSave(): Promise<void> {
   if (!name) { mvSetFormError('Movement name is required.'); return; }
   if (!serialCommand.trim()) { mvSetFormError('Serial command is required.'); return; }
 
-  // The preview URL to persist: staged takes precedence; null means clear/no preview.
-  // If neither staged nor original changed, keep original.
-  const previewUrlToSave: string | null = mvStagedPreviewUrl !== null
-    ? mvStagedPreviewUrl
-    : mvOriginalPreviewUrl;
-
   mvSetFormSaving(true);
 
   try {
     let result: { success: boolean; error?: string };
 
     if (mvEditingId === null) {
-      const createResult = await mvApi().create(session.token, name, serialCommand, previewUrlToSave);
+      // Create: always pass the current preview URL (null = no preview)
+      const createResult = await mvApi().create(session.token, name, serialCommand, mvCurrentPreviewUrl);
       result = createResult;
     } else {
       const fields: { name: string; serialCommand: string; previewAssetUrl?: string | null } = {
         name,
         serialCommand,
       };
-      // Only include previewAssetUrl in update if something changed
-      if (mvStagedPreviewUrl !== null || mvOriginalPreviewUrl !== previewUrlToSave) {
-        fields.previewAssetUrl = previewUrlToSave;
+      // Only include previewAssetUrl when the user explicitly changed it (upload or remove)
+      if (mvPreviewChanged) {
+        fields.previewAssetUrl = mvCurrentPreviewUrl;
       }
       result = await mvApi().update(session.token, mvEditingId, fields);
     }

@@ -149,33 +149,35 @@ Each phase targets a vertical slice of working, testable functionality.
 
 ---
 
-## Phase 14 — Settings: Event Management 🔲
+## Phase 14 — Settings: Event Management ✅
 **Goal:** Admin can configure and activate events with full branding (FR-17).
 
-- IPC handlers: `events:list`, `events:create`, `events:update`, `events:delete`, `events:set-active`
-- Settings → Events tab UI: left panel (saved events list), right panel (event config form), live logo-position canvas
-- Logo position & size numeric inputs (X/Y/W/H per logo slot)
-- Event directory created on save; only one event active at a time
-- AC-14: New event with logos, music, movements, recording settings; directory created on save
+- IPC handlers: `events:list`, `events:save-draft` (upsert), `events:set-active`
+- `events:save-draft`: `id=null` → INSERT + slugify name + `mkdirSync(userData/videos/<slug>/)` on disk; `id=number` → UPDATE only (slug + directory immutable)
+- `event_movements` join table fully replaced on every save-draft call
+- Settings sub-navigation extended to Operators / Assets / Movements / Events
+- Settings → Events tab: left panel (events list with ACTIVE/INACTIVE badges), right section (flat form + 3-column logo placement)
+- Form: flat layout (no section cards) — event name (live slug preview), recording duration, slow-motion factor, repeat guests toggle, music dropdown, robot arm movements as numbered dropdown slots
+- Logo Placement: 3-column row — L1/L2/L3 vertical tab strip | large portrait canvas | logo controls panel
+- Canvas: portrait 1080×1920 logical space; fit-to-area sizing via `ev-canvas-area` dimensions; all 3 logo slots always drawn; actual PNG rendered via image cache + `ctx.drawImage()`; active slot has corner resize handles; drag-to-move and corner-drag-to-resize; bidirectional sync with X/Y/W/H inputs; ResizeObserver redraws on container resize
+- Logo controls panel: Logo 1/2/3 horizontal tabs + Asset dropdown + X/Y/W/H 2×2 grid; Save Draft / Activate / Cancel stacked vertically at bottom, always visible
+- Activate button: deactivates all events, activates target; dashboard banner refreshes immediately via `window.refreshDashboard()`; one active event at a time
+- AC-14: New event with logos, music, movements, recording settings; directory created on first save ✅
 
 ---
 
-## Phase 15 — Settings: WhatsApp Credentials 🔲
+## Phase 15 — Settings: WhatsApp Credentials ✅
 **Goal:** Admin can update WhatsApp Cloud API and ngrok credentials in-app (FR-18).
 
-- IPC handlers: `wa-config:get`, `wa-config:save` — read/write encrypted `whatsapp_config` row
-- Settings → WhatsApp tab UI: access token, phone number ID, webhook verify token, ngrok auth token + static domain, webhook URL (read-only), tunnel status badge
-- "Save & Reconnect" triggers ngrok restart with new config
-- AC-15: Updating credentials restarts ngrok tunnel
+- `ngrok-service.ts` — `startNgrok()`, `stopNgrok()`, `restartNgrok()`, `getNgrokStatus()`, `getNgrokWebhookUrl()` using `@ngrok/ngrok` SDK; auto-starts on app init if credentials exist
+- IPC handlers: `wa-config:get` (returns `isSet` booleans for sensitive fields + plaintext phoneNumberId / domain), `wa-config:save` (encrypts non-empty sensitive fields via `safeStorage`, skips blank = keep existing, updates DB, restarts ngrok), `ngrok:status`
+- ngrok restart non-fatal on save — DB write succeeds regardless; connection error returned as warning in response
+- Settings sub-navigation extended to Operators / Assets / Movements / Events / WhatsApp
+- Settings → WhatsApp tab UI: two section cards (WhatsApp Cloud API / ngrok Tunnel) — masked password inputs with "Configured/Not set" badges, read-only webhook URL with Copy button, Tunnel Status badge (live via `HW_STATUS_UPDATE`), amber downtime warning, "Save & Reconnect" button, blue security note
+- AC-15: Updating credentials calls `restartNgrok()` — new tunnel established with fresh config ✅
 
 ---
 
 ## Remaining Work Summary
 
-| Phase | Feature | Status |
-|---|---|---|
-| 11 | Operator Management (FR-14) | ✅ Complete |
-| 12 | Asset Uploads (FR-15) | ✅ Complete |
-| 13 | Movement Management (FR-16) | ✅ Complete |
-| 14 | Event Management (FR-17) | 🔲 Not started |
-| 15 | WhatsApp Credentials (FR-18) | 🔲 Not started |
+All phases complete.

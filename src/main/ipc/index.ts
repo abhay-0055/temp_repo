@@ -4,6 +4,8 @@ import { registerGuestListHandlers } from './guest-list';
 import { registerOperatorHandlers } from './operators';
 import { registerAssetHandlers } from './assets';
 import { registerMovementHandlers } from './movements';
+import { registerEventHandlers } from './events';
+import { registerWhatsAppConfigHandlers } from './whatsapp-config';
 
 export function registerIpcHandlers(): void {
   registerAuthHandlers();
@@ -12,4 +14,6 @@ export function registerIpcHandlers(): void {
   registerOperatorHandlers();
   registerAssetHandlers();
   registerMovementHandlers();
+  registerEventHandlers();
+  registerWhatsAppConfigHandlers();
 }

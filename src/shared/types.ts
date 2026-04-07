@@ -158,6 +158,32 @@ export interface DashboardData {
 }
 
 // ---------------------------------------------------------------------------
+// Events extended types (FR-17)
+// ---------------------------------------------------------------------------
+
+/** Event record with ordered movement IDs (for the Settings Events tab). */
+export interface EventRecord extends Event {
+  movementIds: number[];
+}
+
+/** Payload sent to saveEventDraft IPC handler. id=null → create; id=number → update. */
+export interface EventSaveData {
+  id: number | null;
+  name: string;
+  logo1Path: string | null;
+  logo2Path: string | null;
+  logo3Path: string | null;
+  logo1X: number | null; logo1Y: number | null; logo1W: number | null; logo1H: number | null;
+  logo2X: number | null; logo2Y: number | null; logo2W: number | null; logo2H: number | null;
+  logo3X: number | null; logo3Y: number | null; logo3W: number | null; logo3H: number | null;
+  musicPath: string | null;
+  recordingDurationS: number;
+  slowMotionFactor: number;
+  repeatGuestAllowed: boolean;
+  movementIds: number[];
+}
+
+// ---------------------------------------------------------------------------
 // Asset library types (FR-15)
 // ---------------------------------------------------------------------------
 
@@ -204,4 +230,36 @@ export interface KioskVideoPreviewPayload {
   /** 'pending' = video playing, awaiting delivery result; updated via a second emit */
   deliveryStatus: 'pending' | 'success' | 'error';
   errorMessage?: string;
+}
+
+// ---------------------------------------------------------------------------
+// WhatsApp / ngrok credentials (FR-18)
+// ---------------------------------------------------------------------------
+
+/**
+ * Returned by WA_CONFIG_GET.
+ * Sensitive fields are never returned in plaintext — only a boolean indicating
+ * whether they are configured.  phoneNumberId and ngrokStaticDomain are not
+ * secret and are returned as-is.
+ */
+export interface WhatsAppConfigDisplay {
+  accessTokenSet: boolean;
+  phoneNumberId: string;
+  webhookVerifyTokenSet: boolean;
+  ngrokAuthTokenSet: boolean;
+  ngrokStaticDomain: string;
+  webhookUrl: string;
+  tunnelStatus: 'ACTIVE' | 'OFFLINE';
+}
+
+/**
+ * Sent by WA_CONFIG_SAVE.
+ * Leaving a sensitive field as an empty string means "keep existing value".
+ */
+export interface WhatsAppConfigSaveData {
+  accessToken: string;
+  phoneNumberId: string;
+  webhookVerifyToken: string;
+  ngrokAuthToken: string;
+  ngrokStaticDomain: string;
 }

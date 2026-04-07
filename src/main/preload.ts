@@ -19,6 +19,10 @@ import type {
   AssetLibrary,
   AssetItem,
   Movement,
+  EventRecord,
+  EventSaveData,
+  WhatsAppConfigDisplay,
+  WhatsAppConfigSaveData,
 } from '../shared/types';
 
 contextBridge.exposeInMainWorld('videobooth', {
@@ -131,6 +135,36 @@ contextBridge.exposeInMainWorld('videobooth', {
 
     delete: (token: string, id: number): Promise<{ success: boolean; error?: string }> =>
       ipcRenderer.invoke(IpcChannels.MOVEMENTS_DELETE, token, id),
+  },
+
+  events: {
+    list: (token: string): Promise<EventRecord[]> =>
+      ipcRenderer.invoke(IpcChannels.EVENTS_LIST, token),
+
+    saveDraft: (
+      token: string,
+      data: EventSaveData,
+    ): Promise<{ success: boolean; event?: EventRecord; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.EVENTS_SAVE_DRAFT, token, data),
+
+    setActive: (token: string, id: number): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.EVENTS_SET_ACTIVE, token, id),
+  },
+
+  waConfig: {
+    get: (token: string): Promise<WhatsAppConfigDisplay> =>
+      ipcRenderer.invoke(IpcChannels.WA_CONFIG_GET, token),
+
+    save: (
+      token: string,
+      data: WhatsAppConfigSaveData,
+    ): Promise<{ success: boolean; webhookUrl: string; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.WA_CONFIG_SAVE, token, data),
+
+    getStatus: (
+      token: string,
+    ): Promise<{ status: 'ACTIVE' | 'OFFLINE'; webhookUrl: string }> =>
+      ipcRenderer.invoke(IpcChannels.NGROK_STATUS, token),
   },
 
   kiosk: {

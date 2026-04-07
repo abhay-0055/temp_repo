@@ -37,9 +37,7 @@ export const IpcChannels = {
 
   // --- Events (admin) ---
   EVENTS_LIST:              'events:list',
-  EVENTS_CREATE:            'events:create',
-  EVENTS_UPDATE:            'events:update',
-  EVENTS_DELETE:            'events:delete',
+  EVENTS_SAVE_DRAFT:        'events:save-draft',
   EVENTS_SET_ACTIVE:        'events:set-active',
 
   // --- Movements (admin) ---

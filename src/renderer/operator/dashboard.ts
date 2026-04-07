@@ -240,19 +240,24 @@ async function handleOpenKiosk(): Promise<void> {
 // Dashboard init — called by login.ts after successful login
 // ---------------------------------------------------------------------------
 
-async function initDashboard(): Promise<void> {
-  // Always start with the button enabled — kiosk window is not open on a fresh login.
-  setKioskBtnEnabled(true);
-
-  // Load initial data
+/** Fetches fresh dashboard data and re-renders the event banner + stats. */
+async function refreshDashboard(): Promise<void> {
   try {
     const data = await dashApi().getData();
     renderEventDetails(data.activeEvent);
     renderHwStatus(data.hardwareStatus);
     renderSessionCounts(data.sessionCounts);
   } catch (err) {
-    console.error('Failed to load dashboard data:', err);
+    console.error('Failed to refresh dashboard data:', err);
   }
+}
+
+async function initDashboard(): Promise<void> {
+  // Always start with the button enabled — kiosk window is not open on a fresh login.
+  setKioskBtnEnabled(true);
+
+  // Load initial data
+  await refreshDashboard();
 
   // Subscribe to live updates
   dashApi().onLogEntry((entry) => {
@@ -299,8 +304,25 @@ async function initDashboard(): Promise<void> {
   if (typeof setupMovementsSubTab === 'function') {
     setupMovementsSubTab();
   }
+
+  // Events sub-tab setup (defined in events.ts, loaded after this script)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const setupEventsSubTab = (window as any).setupEventsSubTab as (() => void) | undefined;
+  if (typeof setupEventsSubTab === 'function') {
+    setupEventsSubTab();
+  }
+
+  // WhatsApp/ngrok sub-tab setup (defined in whatsapp-config.ts, loaded after this script)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const setupWhatsappSubTab = (window as any).setupWhatsappSubTab as (() => void) | undefined;
+  if (typeof setupWhatsappSubTab === 'function') {
+    setupWhatsappSubTab();
+  }
 }
 
 // Exposed so login.ts can call it after login succeeds.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 (window as any).initDashboard = initDashboard;
+// Exposed so events.ts can trigger a banner refresh after activation.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+(window as any).refreshDashboard = refreshDashboard;

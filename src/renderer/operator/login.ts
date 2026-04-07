@@ -49,7 +49,7 @@ function el<T extends HTMLElement>(id: string): T {
 
 function showView(view: 'login' | 'dashboard'): void {
   el('login-view').style.display = view === 'login' ? 'flex' : 'none';
-  el('dashboard-view').style.display = view === 'dashboard' ? 'block' : 'none';
+  el('dashboard-view').style.display = view === 'dashboard' ? 'flex' : 'none';
 }
 
 function setError(msg: string): void {

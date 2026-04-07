@@ -21,8 +21,8 @@ Live status of all feature requirements and phases.
 | 11 | Settings: Operator Management (FR-14) | ✅ Complete |
 | 12 | Settings: Asset Uploads (FR-15) | ✅ Complete |
 | 13 | Settings: Movement Management (FR-16) | ✅ Complete |
-| 14 | Settings: Event Management (FR-17) | 🔲 Not started |
-| 15 | Settings: WhatsApp Credentials (FR-18) | 🔲 Not started |
+| 14 | Settings: Event Management (FR-17) | ✅ Complete |
+| 15 | Settings: WhatsApp Credentials (FR-18) | ✅ Complete |
 
 ---
 
@@ -46,8 +46,8 @@ Live status of all feature requirements and phases.
 | FR-14 | Operator management (create, edit, deactivate) | ✅ Complete | AC-12 |
 | FR-15 | Asset uploads (logo PNGs, music MP3s) | ✅ Complete | AC-13 |
 | FR-16 | Movement management (create, edit, delete, preview) | ✅ Complete | — |
-| FR-17 | Event management (config, logos, music, activate) | 🔲 Not started | AC-14 |
-| FR-18 | WhatsApp + ngrok credentials settings | 🔲 Not started | AC-15 |
+| FR-17 | Event management (config, logos, music, activate) | ✅ Complete | AC-14 |
+| FR-18 | WhatsApp + ngrok credentials settings | ✅ Complete | AC-15 |
 | FR-19 | Activity log feed (colour-coded, live) | ✅ Complete | — |
 | FR-20 | Hardware status indicators (ADB, ESP32, ngrok) | ✅ Complete | AC-16 |
 
@@ -70,8 +70,8 @@ Live status of all feature requirements and phases.
 | AC-11 | Admin can filter Guest List, play video in-app, re-send, export PDF | ✅ |
 | AC-12 | Admin creates operator account; operator can log in | ✅ |
 | AC-13 | Admin uploads logo/music without OS filesystem access outside app | ✅ |
-| AC-14 | Admin creates event with full config; event directory created on save | 🔲 |
-| AC-15 | Updating WA credentials restarts ngrok tunnel | 🔲 |
+| AC-14 | Admin creates event with full config; event directory created on save | ✅ |
+| AC-15 | Updating WA credentials restarts ngrok tunnel | ✅ |
 | AC-16 | Hardware indicators update within 3 s of USB disconnect | ✅ |
 
 ---
@@ -173,3 +173,54 @@ Live status of all feature requirements and phases.
 - [x] `activateOperatorsPanel()` and `activateAssetsPanel()` updated to also hide/deactivate the Movements panel
 - [x] `movements.js` loaded as script in `index.html`; `setupMovementsSubTab()` called from `dashboard.ts` after login
 - [x] Delete confirms that movement will be removed from all assigned events
+
+---
+
+## Phase 14 Session Checklist
+
+### FR-17 — Event Management
+
+- [x] `EventRecord` (extends `Event` + `movementIds: number[]`) and `EventSaveData` interfaces added to `shared/types.ts`
+- [x] `events:save-draft` channel added to `shared/ipc-channels.ts` (unified upsert, replaces separate create/update)
+- [x] `ipc/events.ts` registered in `ipc/index.ts`
+- [x] `events:list` — returns all events ordered by `created_at DESC`, each with ordered `movementIds[]` from join table (admin only)
+- [x] `events:save-draft` — upsert: `id=null` → INSERT + `slugify(name)` + `fs.mkdirSync(userData/videos/<slug>/)` on disk; `id=number` → UPDATE only, slug and directory immutable after creation (admin only)
+- [x] `events:set-active` — sets `is_active=0` for all events then `is_active=1` for target; single DB transaction-equivalent (admin only)
+- [x] `event_movements` join table fully replaced on every save-draft call (ordered by `display_order`)
+- [x] `window.videobooth.events` bridge exposed in `preload.ts` (`list`, `saveDraft`, `setActive`)
+- [x] Settings sub-navigation extended to Operators / Assets / Movements / Events
+- [x] `activateOperatorsPanel()`, `activateAssetsPanel()`, `activateMovementsPanel()` each updated to hide `settings-panel-events` and deactivate `settings-subtab-events`
+- [x] `settings-panel-events` panel added to `index.html`
+- [x] Events CSS block (~200 lines) added to `index.html` `<style>` section
+- [x] Left panel: scrollable events list with `ACTIVE` (green) / `INACTIVE` (grey) badges; selected item highlighted with blue left border
+- [x] Right panel: shows empty state until an event is selected or "+ New Event" is clicked
+- [x] Form sections: Basic Info (name + live slug preview), Recording Settings (duration, slow-motion factor, repeat guests checkbox), Background Music (dropdown from asset library), Robot Arm Movements, Logo Placement
+- [x] Movements section: checkbox list of all movements, checked = assigned; ↑↓ buttons to set display order among assigned movements; order stored in `assignedMovementIds[]`
+- [x] Canvas preview: 1920×1080 logical space, rendered at container width maintaining 16:9; redraws via `ResizeObserver`
+- [x] All 3 logo slots always visible on canvas: filled fill + solid border when asset selected, translucent fill + dashed border when unset
+- [x] Active logo (selected via Logo 1/2/3 tabs) shows 8px white corner resize handles
+- [x] Canvas drag-to-move: mousedown on logo body → `move` mode; updates `logo.x` / `logo.y` clamped to video bounds
+- [x] Canvas corner-drag-to-resize: mousedown on handle → `tl/tr/bl/br` mode; updates `logo.x/y/w/h` with minimum size 20 px
+- [x] Cursor changes: `move` over logo body, `nwse-resize`/`nesw-resize` over corners, `grabbing` while dragging
+- [x] Bidirectional sync: drag updates X/Y/W/H inputs live; typing in inputs triggers immediate canvas redraw
+- [x] Logo tabs switch which slot's asset dropdown + coord inputs are visible and which logo gets resize handles
+- [x] Logo asset dropdowns populated from asset library (logos); music dropdown populated from asset library (music)
+- [x] Save Draft button: creates new event on first save (Activate button appears); updates on subsequent saves
+- [x] Activate button: visible only for saved inactive events; confirmation dialog; hides after success; list refreshes showing new ACTIVE badge
+- [x] Cancel button: hides form + resets state for new events; reloads saved data for existing events
+- [x] `events.js` loaded as last script in `index.html`; `setupEventsSubTab()` called from `dashboard.ts` `initDashboard()` after login
+- [x] AC-14: Admin creates event with logos, music, movements, recording settings; video directory created on first save
+
+### Phase 14 UI Refinements
+
+- [x] Canvas corrected to portrait 1080×1920 (was incorrectly landscape 1920×1080); coord input bounds corrected (X/W max=1080, Y/H max=1920)
+- [x] Image cache (`evImgCache`) + `evLoadImg()` added; `evDrawCanvasNow()` uses `ctx.drawImage()` to render actual logo PNGs; falls back to coloured placeholder while loading
+- [x] Dashboard `refreshDashboard()` extracted and exposed on `window`; `evHandleActivate()` calls it so the event banner updates immediately after activation
+- [x] Events page restructured to three-column layout: L1/L2/L3 vertical tab strip (48 px) | large portrait canvas (`ev-canvas-area`, `flex:1`) | logo controls panel (240 px)
+- [x] Canvas sizing changed to fit-within-area: scale = `min(areaW/1080, areaH/1920)` so the portrait canvas fills the available space without overflow
+- [x] L1/L2/L3 vertical tab strip with coloured dots (blue/green/amber); synced bidirectionally with the horizontal Logo 1/2/3 tabs in the controls panel
+- [x] `ev-form-wrap` fixed at 420 px; Logo Placement column takes all remaining width (`flex:1`)
+- [x] Form flattened — all four `.ev-section` card wrappers and their titles removed; fields listed directly in `ev-form-wrap` with 8 px gap (~228 px vertical space saved)
+- [x] Movements section changed from checkbox list with ↑↓ buttons to numbered dropdown slots (Movement 1/2/3…); slot count = `max(assigned+1, 3)` capped at 8; `assignedMovementIds` rebuilt from dropdown values on change
+- [x] Save Draft / Activate / Cancel buttons moved into logo controls panel (`ev-panel-actions`); stacked vertically at full width, always visible regardless of form scroll position
+- [x] `ResizeObserver` updated to observe `ev-canvas-area` instead of `ev-canvas-wrap`

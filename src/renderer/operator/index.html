@@ -816,6 +816,7 @@
     .op-form-panel {
       width: 300px;
       flex-shrink: 0;
+      min-height: 0; /* allow flex item to shrink below content height so overflow-y kicks in */
       background: #1a1a1a;
       border: 1px solid #2e2e2e;
       border-radius: 8px;
@@ -1072,7 +1073,7 @@
     .mv-preview-section {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .mv-preview-label {
@@ -1087,27 +1088,73 @@
     }
 
     #mv-preview-area {
-      background: #111;
+      background: #0d0d0d;
       border: 1px dashed #333;
       border-radius: 6px;
-      min-height: 80px;
+      height: 170px;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      transition: border-color 0.15s;
     }
 
-    .mv-preview-empty {
+    #mv-preview-area.has-media {
+      border-style: solid;
+      border-color: #2a2a2a;
+    }
+
+    /* Placeholder state */
+    .mv-preview-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: #777;
       font-size: 12px;
-      color: #444;
-      padding: 16px;
+      user-select: none;
     }
 
+    .mv-preview-placeholder-icon {
+      font-size: 20px;
+      opacity: 0.7;
+    }
+
+    .mv-preview-note-inline {
+      font-size: 10px;
+      color: #555;
+    }
+
+    /* Loaded media */
     .mv-preview-media {
-      max-width: 100%;
-      max-height: 140px;
-      border-radius: 4px;
+      width: 100%;
+      height: 170px;
       object-fit: contain;
+      display: block;
+    }
+
+    /* Filename chip shown below the area when a preview is loaded */
+    .mv-preview-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #161616;
+      border: 1px solid #222;
+      border-radius: 4px;
+      padding: 5px 10px;
+    }
+
+    .mv-preview-file-icon {
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .mv-preview-filename {
+      font-size: 12px;
+      color: #aaa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .mv-preview-btns {
@@ -1129,16 +1176,530 @@
     .mv-browse-btn:hover:not(:disabled) { border-color: #555; color: #e5e5e5; }
     .mv-browse-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    #mv-remove-preview-btn {
+    .mv-remove-preview-btn {
       background: transparent;
       border: none;
       color: #f87171;
       cursor: pointer;
       font-size: 12px;
       padding: 4px 0;
-      display: none;
     }
-    #mv-remove-preview-btn:hover { text-decoration: underline; }
+    .mv-remove-preview-btn:hover { text-decoration: underline; }
+
+    /* =========================================================
+       SETTINGS — EVENTS TAB (FR-17)
+       ========================================================= */
+    .ev-layout {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .ev-list-col {
+      width: 220px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid #2e2e2e;
+      overflow: hidden;
+    }
+
+    .ev-list-header {
+      padding: 10px;
+      border-bottom: 1px solid #2e2e2e;
+      flex-shrink: 0;
+    }
+
+    .ev-list-items {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .ev-list-empty {
+      padding: 16px;
+      font-size: 12px;
+      color: #444;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .ev-list-item {
+      padding: 10px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid #181818;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 0.1s;
+    }
+    .ev-list-item:hover { background: #1a1a1a; }
+    .ev-list-item-selected { background: #0d1929 !important; border-left: 3px solid #2563eb; padding-left: 9px; }
+
+    .ev-list-name {
+      font-size: 13px;
+      color: #ccc;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ev-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 10px;
+      letter-spacing: 0.4px;
+      flex-shrink: 0;
+    }
+    .ev-badge-active   { background: #14532d; color: #4ade80; }
+    .ev-badge-inactive { background: #1f1f1f; color: #555; }
+
+    .ev-right-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .ev-form-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Two-column work area inside the form col */
+    .ev-work-area {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Form fields — fixed width so Logo Placement gets the rest */
+    .ev-form-wrap {
+      flex: 0 0 420px;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      border-right: 1px solid #1e1e1e;
+    }
+
+    .ev-form-divider {
+      border: none;
+      border-top: 1px solid #1e1e1e;
+      margin: 4px 0;
+    }
+
+    .ev-form-sublabel {
+      font-size: 11px;
+      font-weight: 600;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    /* Logo Placement column — takes all remaining width, 3-column row internally */
+    .ev-canvas-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: row;
+      overflow: hidden;
+    }
+
+    /* Left strip: L1/L2/L3 vertical logo selector tabs */
+    .ev-logo-vtabs {
+      flex: 0 0 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0;
+      gap: 8px;
+      border-right: 1px solid #1e1e1e;
+      background: #0c0c0c;
+    }
+
+    .ev-logo-vtab {
+      width: 36px;
+      height: 38px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      background: none;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      color: #555;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ev-logo-vtab:hover { border-color: #444; color: #aaa; }
+    .ev-logo-vtab.active { border-color: #2563eb; color: #93c5fd; background: rgba(37,99,235,0.15); }
+
+    .ev-logo-vtab-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .ev-logo-vtab-dot.dot-0 { background: #3b82f6; }
+    .ev-logo-vtab-dot.dot-1 { background: #34d399; }
+    .ev-logo-vtab-dot.dot-2 { background: #fbbf24; }
+
+    /* Center: large portrait canvas */
+    .ev-canvas-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #0a0a0a;
+      padding: 8px;
+      gap: 4px;
+    }
+
+    .ev-canvas-wrap { flex-shrink: 0; }
+
+    .ev-canvas { display: block; cursor: default; }
+
+    .ev-canvas-hint { font-size: 11px; color: #383838; text-align: center; }
+
+    /* Right panel: LOGO PLACEMENT controls + Save/Cancel */
+    .ev-logo-panel {
+      flex: 0 0 240px;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid #2e2e2e;
+      background: #0b0b0b;
+      overflow: hidden;
+      padding: 10px 12px 0;
+      gap: 8px;
+    }
+
+    .ev-logo-panel-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      flex-shrink: 0;
+    }
+
+    .ev-logo-slots-wrap {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .ev-logo-panel .ev-select { max-width: 100%; }
+
+    .ev-empty-state {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #333;
+      font-size: 13px;
+    }
+
+    .ev-section {
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ev-section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .ev-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    .ev-slug-preview { font-size: 12px; color: #444; }
+    .ev-slug-preview span { color: #777; font-family: monospace; }
+
+    .ev-select {
+      background: #0d0d0d;
+      border: 1px solid #2e2e2e;
+      border-radius: 4px;
+      color: #ccc;
+      padding: 5px 8px;
+      font-size: 13px;
+      width: 100%;
+      max-width: 320px;
+    }
+    .ev-select:focus { outline: none; border-color: #2563eb; }
+
+    /* Movements — numbered dropdown rows */
+    .ev-movements-list { display: flex; flex-direction: column; gap: 8px; }
+    .ev-movements-empty { font-size: 12px; color: #444; }
+
+    .ev-mv-row { display: flex; align-items: center; gap: 10px; }
+    .ev-mv-label { flex: 0 0 92px; font-size: 13px; color: #888; white-space: nowrap; }
+    .ev-mv-select { flex: 1; max-width: 100% !important; }
+
+    /* Logo tabs (horizontal, inside ev-logo-panel) */
+    .ev-logo-tabs { display: flex; gap: 4px; flex-shrink: 0; }
+
+    .ev-logo-tab {
+      flex: 1;
+      background: none;
+      border: 1px solid #2a2a2a;
+      border-radius: 4px;
+      color: #555;
+      font-size: 12px;
+      padding: 4px 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .ev-logo-tab:hover { border-color: #444; color: #aaa; }
+    .ev-logo-tab.active { border-color: #2563eb; color: #3b82f6; background: rgba(37,99,235,0.1); }
+
+    .ev-logo-slot { display: flex; flex-direction: column; gap: 8px; }
+
+    /* 2×2 grid for X/Y/W/H coordinate inputs */
+    .ev-logo-coords { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .ev-coord-input { width: 100% !important; }
+
+    /* Panel actions — stacked vertically at bottom of ev-logo-panel */
+    .ev-panel-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      border-top: 1px solid #1e1e1e;
+      padding: 10px 0 10px;
+    }
+    .ev-panel-actions button { width: 100%; }
+
+    .ev-activate-btn {
+      background: #14532d;
+      border: 1px solid #166534;
+      color: #4ade80;
+      border-radius: 5px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .ev-activate-btn:hover:not(:disabled) { background: #166534; }
+    .ev-activate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* =========================================================
+       SETTINGS — WHATSAPP / NGROK CREDENTIALS (FR-18)
+       ========================================================= */
+
+    .wa-config-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Two cards side-by-side */
+    .wa-cards-row {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .wa-card {
+      flex: 1;
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 8px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .wa-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e5e5e5;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #222;
+    }
+
+    .wa-label-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .wa-label-row label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #aaa;
+    }
+
+    .wa-set-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 10px;
+      letter-spacing: 0.04em;
+    }
+
+    .wa-set-badge--configured {
+      background: #14532d;
+      border: 1px solid #16a34a;
+      color: #4ade80;
+    }
+
+    .wa-set-badge--empty {
+      background: #1c1c1c;
+      border: 1px solid #3f3f3f;
+      color: #666;
+    }
+
+    .wa-readonly-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .wa-readonly-input {
+      flex: 1;
+      background: #0a0a0a;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      color: #777;
+      font-size: 12px;
+      font-family: monospace;
+      padding: 8px 10px;
+      outline: none;
+    }
+
+    .wa-copy-btn {
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 8px 14px;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .wa-copy-btn:hover { background: #2a2a2a; color: #e5e5e5; }
+
+    .wa-field-note {
+      font-size: 11px;
+      color: #555;
+    }
+
+    .wa-url-note {
+      display: block;
+      margin-top: 4px;
+    }
+
+    .wa-status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wa-warning-note {
+      background: #1c1500;
+      border: 1px solid #78350f;
+      border-radius: 6px;
+      color: #fbbf24;
+      font-size: 12px;
+      padding: 10px 14px;
+      line-height: 1.5;
+    }
+
+    /* Bottom row: security note + save button */
+    .wa-bottom-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .wa-security-note {
+      flex: 1;
+      background: #0d1a2a;
+      border: 1px solid #1e3a5f;
+      border-radius: 6px;
+      color: #7cb9e8;
+      font-size: 12px;
+      padding: 12px 16px;
+      line-height: 1.5;
+    }
+
+    .wa-bottom-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .wa-message {
+      font-size: 12px;
+      max-width: 320px;
+      text-align: right;
+    }
+
+    .wa-message--error {
+      background: #2a1010;
+      border: 1px solid #6b2020;
+      border-radius: 6px;
+      color: #f87171;
+      padding: 8px 12px;
+    }
+
+    .wa-message--success {
+      background: #0a2a14;
+      border: 1px solid #166534;
+      border-radius: 6px;
+      color: #4ade80;
+      padding: 8px 12px;
+    }
+
+    .wa-save-btn {
+      background: #2563eb;
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 22px;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .wa-save-btn:hover:not(:disabled) { background: #1d4ed8; }
+    .wa-save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -1362,6 +1923,8 @@
         <span id="settings-subtab-operators"  class="settings-subtab active">Operators</span>
         <span id="settings-subtab-assets"     class="settings-subtab">Assets</span>
         <span id="settings-subtab-movements"  class="settings-subtab">Movements</span>
+        <span id="settings-subtab-events"     class="settings-subtab">Events</span>
+        <span id="settings-subtab-whatsapp"   class="settings-subtab">WhatsApp</span>
       </div>
 
       <!-- ── Operators panel ─────────────────────────────────────────────── -->
@@ -1523,13 +2086,21 @@
             <div class="field mv-preview-section">
               <span class="mv-preview-label">Preview Asset <span style="color:#555;font-weight:400">(optional)</span></span>
               <div id="mv-preview-area">
-                <span class="mv-preview-empty">No preview — optional</span>
+                <div class="mv-preview-placeholder">
+                  <span class="mv-preview-placeholder-icon">▲</span>
+                  <span>No preview — click Browse to upload</span>
+                  <span class="mv-preview-note-inline">GIF or MP4 · max 20 MB</span>
+                </div>
+              </div>
+              <div id="mv-preview-meta" class="mv-preview-meta" style="display:none">
+                <span class="mv-preview-file-icon">🎞</span>
+                <span id="mv-preview-filename" class="mv-preview-filename"></span>
               </div>
               <div class="mv-preview-btns">
                 <button id="mv-browse-btn" class="mv-browse-btn" type="button">Browse…</button>
-                <button id="mv-remove-preview-btn" type="button">Remove preview</button>
+                <button id="mv-remove-preview-btn" class="mv-remove-preview-btn" type="button" style="display:none">Remove</button>
               </div>
-              <span class="mv-preview-note">GIF or MP4 · max 20 MB · shown on the kiosk movement-selection screen as a looping preview.</span>
+              <span class="mv-preview-note">Shown on the kiosk movement-selection screen as a looping preview.</span>
             </div>
 
             <div class="op-form-btns">
@@ -1541,6 +2112,290 @@
         </div><!-- /op-layout -->
 
       </div><!-- /settings-panel-movements -->
+
+      <!-- ── Events panel ──────────────────────────────────────────────────── -->
+      <div id="settings-panel-events" class="settings-panel" style="display:none">
+
+        <div class="settings-toolbar">
+          <span class="settings-heading">Event Management</span>
+        </div>
+
+        <div class="ev-layout">
+
+          <!-- Left: event list -->
+          <div class="ev-list-col">
+            <div class="ev-list-header">
+              <button id="ev-new-btn" class="op-add-btn" style="width:100%">+ New Event</button>
+            </div>
+            <div id="ev-list-items" class="ev-list-items">
+              <div class="ev-list-empty">Open the Events tab to load</div>
+            </div>
+          </div>
+
+          <!-- Right: form + empty state -->
+          <div class="ev-right-col">
+
+            <div id="ev-empty-state" class="ev-empty-state">
+              Select an event or click "+ New Event"
+            </div>
+
+            <div id="ev-form-col" class="ev-form-col" style="display:none">
+
+              <!-- Two-column work area: form fields (left) · canvas + logo controls (right) -->
+              <div class="ev-work-area">
+
+                <!-- Left: scrollable form fields -->
+                <div class="ev-form-wrap">
+
+                  <div id="ev-form-error" class="op-form-error" style="display:none"></div>
+
+                  <div class="field">
+                    <label for="ev-field-name">Event Name</label>
+                    <input id="ev-field-name" type="text" autocomplete="off"
+                           placeholder="e.g., Summer Gala 2025" />
+                  </div>
+                  <div class="ev-slug-preview">Slug: <span id="ev-slug-preview">—</span></div>
+
+                  <div class="ev-row">
+                    <div class="field">
+                      <label for="ev-field-duration">Duration (s)</label>
+                      <input id="ev-field-duration" type="number" min="1" max="60" step="1"
+                             value="8" style="width:80px" />
+                    </div>
+                    <div class="field">
+                      <label for="ev-field-slowmo">Slow-motion Factor</label>
+                      <input id="ev-field-slowmo" type="number" min="0.1" max="2.0" step="0.1"
+                             value="1.0" style="width:80px" />
+                    </div>
+                    <div class="field" style="padding-top:20px">
+                      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ccc;cursor:pointer">
+                        <input id="ev-field-repeat" type="checkbox" checked />
+                        Allow repeat guests
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label for="ev-field-music">Music Track</label>
+                    <select id="ev-field-music" class="ev-select">
+                      <option value="">— None —</option>
+                    </select>
+                  </div>
+
+                  <div class="ev-form-divider"></div>
+
+                  <div class="ev-form-sublabel">Robot Arm Movements</div>
+                  <div id="ev-movements-list" class="ev-movements-list">
+                    <div class="ev-movements-empty">Open this tab to load</div>
+                  </div>
+
+                </div><!-- /ev-form-wrap -->
+
+                <!-- Logo Placement: [vtabs strip] [large canvas] [logo panel] -->
+                <div class="ev-canvas-col">
+
+                  <!-- L1/L2/L3 vertical tab strip -->
+                  <div class="ev-logo-vtabs">
+                    <button class="ev-logo-vtab active" data-logo="0" type="button">
+                      <span class="ev-logo-vtab-dot dot-0"></span>
+                      <span>L1</span>
+                    </button>
+                    <button class="ev-logo-vtab" data-logo="1" type="button">
+                      <span class="ev-logo-vtab-dot dot-1"></span>
+                      <span>L2</span>
+                    </button>
+                    <button class="ev-logo-vtab" data-logo="2" type="button">
+                      <span class="ev-logo-vtab-dot dot-2"></span>
+                      <span>L3</span>
+                    </button>
+                  </div>
+
+                  <!-- Large portrait canvas -->
+                  <div id="ev-canvas-area" class="ev-canvas-area">
+                    <div id="ev-canvas-wrap" class="ev-canvas-wrap">
+                      <canvas id="ev-canvas" class="ev-canvas"></canvas>
+                    </div>
+                    <div class="ev-canvas-hint">Click logo · drag to move · drag corners to resize</div>
+                  </div>
+
+                  <!-- Right panel: logo controls + Save/Cancel -->
+                  <div class="ev-logo-panel">
+                    <div class="ev-logo-panel-title">Logo Placement</div>
+
+                    <div class="ev-logo-tabs">
+                      <button class="ev-logo-tab active" data-logo="0" type="button">Logo 1</button>
+                      <button class="ev-logo-tab" data-logo="1" type="button">Logo 2</button>
+                      <button class="ev-logo-tab" data-logo="2" type="button">Logo 3</button>
+                    </div>
+
+                    <div class="ev-logo-slots-wrap">
+
+                      <!-- Logo 1 slot (default visible) -->
+                      <div id="ev-logo-slot-0" class="ev-logo-slot">
+                        <div class="field">
+                          <label for="ev-logo0-asset">Asset</label>
+                          <select id="ev-logo0-asset" class="ev-select"><option value="">— None —</option></select>
+                        </div>
+                        <div class="ev-logo-coords">
+                          <div class="field"><label for="ev-logo0-x">X</label><input id="ev-logo0-x" type="number" min="0" max="1080" step="1" value="50"  class="ev-coord-input" /></div>
+                          <div class="field"><label for="ev-logo0-y">Y</label><input id="ev-logo0-y" type="number" min="0" max="1920" step="1" value="100" class="ev-coord-input" /></div>
+                          <div class="field"><label for="ev-logo0-w">W</label><input id="ev-logo0-w" type="number" min="10" max="1080" step="1" value="300" class="ev-coord-input" /></div>
+                          <div class="field"><label for="ev-logo0-h">H</label><input id="ev-logo0-h" type="number" min="10" max="1920" step="1" value="150" class="ev-coord-input" /></div>
+                        </div>
+                      </div>
+
+                      <!-- Logo 2 slot -->
+                      <div id="ev-logo-slot-1" class="ev-logo-slot" style="display:none">
+                        <div class="field">
+                          <label for="ev-logo1-asset">Asset</label>
+                          <select id="ev-logo1-asset" class="ev-select"><option value="">— None —</option></select>
+                        </div>
+                        <div class="ev-logo-coords">
+                          <div class="field"><label for="ev-logo1-x">X</label><input id="ev-logo1-x" type="number" min="0" max="1080" step="1" value="730" class="ev-coord-input" /></div>
+                          <div class="field"><label for="ev-logo1-y">Y</label><input id="ev-logo1-y" type="number" min="0" max="1920" step="1" value="100" class="ev-coord-input" /></div>
+                          <div class="field"><label for="ev-logo1-w">W</label><input id="ev-logo1-w" type="number" min="10" max="1080" step="1" value="300" class="ev-coord-input" /></div>
+                          <div class="field"><label for="ev-logo1-h">H</label><input id="ev-logo1-h" type="number" min="10" max="1920" step="1" value="150" class="ev-coord-input" /></div>
+                        </div>
+                      </div>
+
+                      <!-- Logo 3 slot -->
+                      <div id="ev-logo-slot-2" class="ev-logo-slot" style="display:none">
+                        <div class="field">
+                          <label for="ev-logo2-asset">Asset</label>
+                          <select id="ev-logo2-asset" class="ev-select"><option value="">— None —</option></select>
+                        </div>
+                        <div class="ev-logo-coords">
+                          <div class="field"><label for="ev-logo2-x">X</label><input id="ev-logo2-x" type="number" min="0" max="1080" step="1" value="50"   class="ev-coord-input" /></div>
+                          <div class="field"><label for="ev-logo2-y">Y</label><input id="ev-logo2-y" type="number" min="0" max="1920" step="1" value="1670" class="ev-coord-input" /></div>
+                          <div class="field"><label for="ev-logo2-w">W</label><input id="ev-logo2-w" type="number" min="10" max="1080" step="1" value="300" class="ev-coord-input" /></div>
+                          <div class="field"><label for="ev-logo2-h">H</label><input id="ev-logo2-h" type="number" min="10" max="1920" step="1" value="150" class="ev-coord-input" /></div>
+                        </div>
+                      </div>
+
+                    </div><!-- /ev-logo-slots-wrap -->
+
+                    <!-- Save / Activate / Cancel — always visible at bottom -->
+                    <div class="ev-panel-actions">
+                      <button id="ev-save-btn" class="op-save-btn" type="button">Save Draft</button>
+                      <button id="ev-activate-btn" class="ev-activate-btn" type="button" style="display:none">Activate</button>
+                      <button id="ev-cancel-btn" class="op-cancel-btn" type="button">Cancel</button>
+                    </div>
+
+                  </div><!-- /ev-logo-panel -->
+
+                </div><!-- /ev-canvas-col -->
+
+              </div><!-- /ev-work-area -->
+
+            </div><!-- /ev-form-col -->
+
+          </div><!-- /ev-right-col -->
+
+        </div><!-- /ev-layout -->
+
+      </div><!-- /settings-panel-events -->
+
+      <!-- ── WhatsApp / ngrok Credentials panel ────────────────────────────── -->
+      <div id="settings-panel-whatsapp" class="settings-panel" style="display:none">
+
+        <div class="settings-toolbar">
+          <span class="settings-heading">WhatsApp &amp; Tunnel Configuration</span>
+        </div>
+
+        <div class="wa-config-content">
+
+          <!-- Two-column card row -->
+          <div class="wa-cards-row">
+
+            <!-- Left card: WhatsApp Cloud API -->
+            <div class="wa-card">
+              <div class="wa-card-title">WhatsApp Cloud API</div>
+
+              <div class="field">
+                <div class="wa-label-row">
+                  <label for="wa-access-token">Access Token</label>
+                  <span id="wa-access-token-set-badge" class="wa-set-badge wa-set-badge--empty">Not set</span>
+                </div>
+                <input id="wa-access-token" type="password" autocomplete="off"
+                       placeholder="Leave blank to keep existing" />
+              </div>
+
+              <div class="field">
+                <label for="wa-phone-number-id">Phone Number ID</label>
+                <input id="wa-phone-number-id" type="text" autocomplete="off"
+                       placeholder="e.g. 123456789012345" />
+              </div>
+
+              <div class="field">
+                <div class="wa-label-row">
+                  <label for="wa-verify-token">Webhook Verify Token</label>
+                  <span id="wa-verify-token-set-badge" class="wa-set-badge wa-set-badge--empty">Not set</span>
+                </div>
+                <input id="wa-verify-token" type="password" autocomplete="off"
+                       placeholder="Leave blank to keep existing" />
+              </div>
+
+              <div class="field">
+                <label for="wa-webhook-url">Webhook URL
+                  <span class="wa-field-note">(auto-generated, read-only)</span>
+                </label>
+                <div class="wa-readonly-row">
+                  <input id="wa-webhook-url" type="text" readonly tabindex="-1" class="wa-readonly-input"
+                         placeholder="Starts after ngrok connects…" />
+                  <button id="wa-copy-btn" class="wa-copy-btn" type="button">Copy</button>
+                </div>
+                <span class="wa-field-note wa-url-note">Updates whenever ngrok reconnects.</span>
+              </div>
+            </div><!-- /wa-card left -->
+
+            <!-- Right card: ngrok Tunnel -->
+            <div class="wa-card">
+              <div class="wa-card-title">ngrok Tunnel</div>
+
+              <div class="field">
+                <div class="wa-label-row">
+                  <label for="wa-ngrok-auth-token">Auth Token</label>
+                  <span id="wa-ngrok-token-set-badge" class="wa-set-badge wa-set-badge--empty">Not set</span>
+                </div>
+                <input id="wa-ngrok-auth-token" type="password" autocomplete="off"
+                       placeholder="Leave blank to keep existing" />
+              </div>
+
+              <div class="field">
+                <label for="wa-ngrok-domain">Static Domain</label>
+                <input id="wa-ngrok-domain" type="text" autocomplete="off"
+                       placeholder="e.g. videobooth-events.ngrok.io" />
+              </div>
+
+              <div class="wa-status-row">
+                <span class="hw-label">Tunnel Status</span>
+                <span id="wa-tunnel-status-badge" class="hw-badge disconnected">OFFLINE</span>
+              </div>
+
+              <!-- Warning note lives inside the ngrok card -->
+              <div class="wa-warning-note">
+                Saving restarts the ngrok tunnel (~2 s downtime).
+                Webhook URL will update; in-flight WhatsApp messages may fail.
+              </div>
+            </div><!-- /wa-card right -->
+
+          </div><!-- /wa-cards-row -->
+
+          <!-- Bottom row: security note + save button -->
+          <div class="wa-bottom-row">
+            <div class="wa-security-note">
+              🔒 All credentials are encrypted with AES-256-GCM at rest. The encryption key is held in the
+              OS keychain (Electron safeStorage) — never written to disk in plaintext.
+            </div>
+            <div class="wa-bottom-right">
+              <div id="wa-config-message" class="wa-message"></div>
+              <button id="wa-save-btn" class="wa-save-btn" type="button">Save &amp; Reconnect</button>
+            </div>
+          </div>
+
+        </div><!-- /wa-config-content -->
+
+      </div><!-- /settings-panel-whatsapp -->
 
     </div><!-- /tab-settings -->
 
@@ -1565,5 +2420,7 @@
   <script src="operators.js"></script>
   <script src="assets.js"></script>
   <script src="movements.js"></script>
+  <script src="events.js"></script>
+  <script src="whatsapp-config.js"></script>
 </body>
 </html>

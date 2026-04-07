@@ -2,7 +2,7 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 13 (Movement Management):** The Settings tab now has Operators, Assets, and Movements sub-tabs. Admins can create, edit, and delete robot arm movement definitions — each with a name, a verbatim serial command (sent to the ESP32), and an optional GIF/MP4 looping preview (max 20 MB, stored in `userData/assets/movement-previews/` and served via `asset://`). Next: Phase 14 (Settings — Event Management).
+> **Current state — Phase 15 complete (all phases done):** The Settings tab has Operators, Assets, Movements, Events, and WhatsApp sub-tabs. The WhatsApp tab lets admins enter WhatsApp Cloud API credentials (access token, phone number ID, webhook verify token) and ngrok tunnel config (auth token, static domain). Sensitive fields are encrypted at rest via Electron `safeStorage` (AES-256-GCM, key in OS keychain). Saving triggers an ngrok tunnel restart (~2 s downtime); the read-only Webhook URL updates after reconnect. A live Tunnel Status badge (ACTIVE/OFFLINE) reflects the hardware-polling broadcast. All 15 phases and all feature requirements are complete.
 
 ## Prerequisites
 
@@ -54,7 +54,7 @@ src/
   main/
     index.ts              — app entry: creates OperatorWindow, starts hardware polling
     windows.ts            — BrowserWindow factories + references (avoids circular imports)
-    preload.ts            — contextBridge: exposes window.videobooth.auth.* + dashboard.* + guestList.* + operators.* + assets.* + movements.* + kiosk.*
+    preload.ts            — contextBridge: exposes window.videobooth.auth.* + dashboard.* + guestList.* + operators.* + assets.* + movements.* + events.* + waConfig.* + kiosk.*
     services/
       db.ts               — SQLite init, full 8-table schema (incl. assets, esp32_config)
       logger.ts           — structured logger (file rotation + IPC broadcast to all windows)
@@ -66,6 +66,7 @@ src/
       whatsapp-service.ts — FR-02: sendTextMessage(), sendVideoMessage(), getDeliveryStatus(), webhook payload handler
       webhook-server.ts   — Express on :3000, GET /webhook verification + POST /webhook HMAC-SHA256 validation
       session-manager.ts  — FR-02/03/08/09/11: full guest session state machine (idle→complete), ADB/ESP32/FFmpeg/WA orchestration
+      ngrok-service.ts    — FR-18: startNgrok(), stopNgrok(), restartNgrok(), getNgrokStatus/WebhookUrl(); auto-starts on init
       auth.ts             — bcrypt login, in-memory session store, requireSession/requireRole guards
     ipc/
       index.ts            — registers all IPC handlers
@@ -75,15 +76,19 @@ src/
       operators.ts        — operators:list/create/update/deactivate/delete (admin only)
       assets.ts           — asset:list/upload-logo/upload-music/remove (admin only); asset:// protocol handler
       movements.ts        — movements:list/create/update/delete + asset:upload-movement-preview (admin only)
+      events.ts           — events:list, events:save-draft (upsert + dir creation), events:set-active (admin only)
+      whatsapp-config.ts  — wa-config:get/save (AES-256-GCM encrypt/decrypt via safeStorage), ngrok:status (admin only)
   renderer/
     operator/
-      index.html          — login form + dashboard + guest list + settings (operators + assets + movements) UI
+      index.html          — login form + dashboard + guest list + settings (operators + assets + movements + events + whatsapp) UI
       login.ts            — renderer auth script (script-mode TS)
       dashboard.ts        — dashboard renderer: event details, hw status, activity log, kiosk btn, tab init
       guest-list.ts       — guest list renderer: tab switching, filter bar, paginated table, video modal, PDF export
       operators.ts        — operators sub-tab renderer: operators table, add/edit form panel
       assets.ts           — assets sub-tab renderer: logo card grid, music list, upload/remove actions
       movements.ts        — movements sub-tab renderer: movements table, add/edit form, preview upload/display
+      events.ts           — events sub-tab renderer: events list, config form, canvas logo placement (drag/resize)
+      whatsapp-config.ts  — whatsapp sub-tab renderer: credentials form, tunnel status badge, save & reconnect
     kiosk/
       index.html          — full 5-screen kiosk UI (QR Home → Movement Preview → Get Ready → Countdown → Recording → Video Preview)
       kiosk.ts            — state machine: IPC listeners + dev overlay (backtick to toggle)
