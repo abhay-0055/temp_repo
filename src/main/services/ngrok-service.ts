@@ -9,9 +9,13 @@
  */
 
 import * as ngrok from '@ngrok/ngrok';
+import { BrowserWindow } from 'electron';
 import { getDb } from './db';
 import { logger } from './logger';
 import { decrypt } from './crypto-service';
+import { IpcChannels } from '../../shared/ipc-channels';
+import { getLastHardwareStatus } from './hardware-status';
+import type { HardwareStatusUpdate } from '../../shared/types';
 
 const MODULE = 'NgrokService';
 
@@ -22,6 +26,23 @@ interface DbNgrokConfig {
 
 // Active listener reference (null when tunnel is not running)
 let activeListener: ngrok.Listener | null = null;
+
+// ---------------------------------------------------------------------------
+// Internal helpers
+// ---------------------------------------------------------------------------
+
+function broadcastNgrokStatus(ngrokStatus: 'connected' | 'disconnected'): void {
+  // Merge with the last polled status so we don't clobber the real ADB/ESP32 state.
+  const update: HardwareStatusUpdate = {
+    ...getLastHardwareStatus(),
+    ngrok: ngrokStatus,
+  };
+  BrowserWindow.getAllWindows().forEach((win) => {
+    if (!win.isDestroyed()) {
+      win.webContents.send(IpcChannels.HW_STATUS_UPDATE, update);
+    }
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -56,13 +77,25 @@ export async function startNgrok(): Promise<void> {
       addr: 3000,
       authtoken: authToken,
       domain,
+      onStatusChange: (status: string) => {
+        if (status === 'closed') {
+          activeListener = null;
+          logger.error(MODULE, 'ngrok tunnel disconnected', { domain });
+          broadcastNgrokStatus('disconnected');
+        } else if (status === 'connected') {
+          logger.success(MODULE, 'ngrok tunnel reconnected', { url: listener.url() });
+          broadcastNgrokStatus('connected');
+        }
+      },
     });
 
     activeListener = listener;
     logger.success(MODULE, 'ngrok tunnel started', { url: listener.url() });
+    broadcastNgrokStatus('connected');
   } catch (err) {
     activeListener = null;
     logger.error(MODULE, 'Failed to start ngrok tunnel', { error: (err as Error).message });
+    broadcastNgrokStatus('disconnected');
     throw err;
   }
 }
@@ -77,6 +110,7 @@ export async function stopNgrok(): Promise<void> {
     logger.error(MODULE, 'Error stopping ngrok tunnel', { error: (err as Error).message });
   } finally {
     activeListener = null;
+    broadcastNgrokStatus('disconnected');
   }
 }
 

@@ -224,3 +224,27 @@ Live status of all feature requirements and phases.
 - [x] Movements section changed from checkbox list with ↑↓ buttons to numbered dropdown slots (Movement 1/2/3…); slot count = `max(assigned+1, 3)` capped at 8; `assignedMovementIds` rebuilt from dropdown values on change
 - [x] Save Draft / Activate / Cancel buttons moved into logo controls panel (`ev-panel-actions`); stacked vertically at full width, always visible regardless of form scroll position
 - [x] `ResizeObserver` updated to observe `ev-canvas-area` instead of `ev-canvas-wrap`
+
+---
+
+## Post-Phase 15 Refinements
+
+### ngrok Service — Disconnect Handling & IPC Broadcast
+
+- [x] `onStatusChange` callback added to `ngrok.forward()` — fires on `'closed'` (network drop / token expiry) and `'connected'` (reconnect)
+- [x] On `'closed'`: sets `activeListener = null`, logs error via `logger.error`, broadcasts `HW_STATUS_UPDATE` immediately (no wait for next 3 s poll)
+- [x] On `'connected'`: logs success, broadcasts `HW_STATUS_UPDATE` with ngrok connected
+- [x] `broadcastNgrokStatus()` merges with `getLastHardwareStatus()` so ADB/ESP32 fields are not stomped by a ngrok-only event
+- [x] `startNgrok()` broadcasts `connected` on successful start; broadcasts `disconnected` + logs on failure (non-fatal — does not crash app)
+- [x] `stopNgrok()` broadcasts `disconnected` in `finally` block on clean shutdown
+
+---
+
+## Post-Phase 15 Bug Fixes
+
+### Settings — Movements Tab
+
+- [x] **Save/Cancel buttons off-screen**: `login.ts` was setting `#dashboard-view` to `display: block` instead of `display: flex`; the entire settings layout depends on a flex column chain to constrain heights and enable `overflow-y: auto` scrolling on the form panel — fixed by using `display: 'flex'`
+- [x] **Preview placeholder invisible**: `.mv-preview-placeholder` text was `color: #444` on a `#0d0d0d` background (near-invisible); lightened to `#777` (text) and `#555` (subtext), icon opacity raised from `0.4` → `0.7`
+- [x] **MP4 preview not rendering**: `asset://` protocol handler used `net.fetch('file://...')` which does not reliably set `Content-Type: video/mp4` or handle HTTP `Range` requests; replaced with a `fs.createReadStream`-based handler that sets correct MIME types and responds with `206 Partial Content` for Range requests (required for Chromium's `<video>` element to stream)
+- [x] Added `onerror` fallback on `<video>` and `<img>` preview elements — shows a visible red error message instead of a silent black box if loading fails

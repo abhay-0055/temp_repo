@@ -169,7 +169,7 @@ Each phase targets a vertical slice of working, testable functionality.
 ## Phase 15 — Settings: WhatsApp Credentials ✅
 **Goal:** Admin can update WhatsApp Cloud API and ngrok credentials in-app (FR-18).
 
-- `ngrok-service.ts` — `startNgrok()`, `stopNgrok()`, `restartNgrok()`, `getNgrokStatus()`, `getNgrokWebhookUrl()` using `@ngrok/ngrok` SDK; auto-starts on app init if credentials exist
+- `ngrok-service.ts` — `startNgrok()`, `stopNgrok()`, `restartNgrok()`, `getNgrokStatus()`, `getNgrokWebhookUrl()` using `@ngrok/ngrok` SDK; auto-starts on app init if credentials exist; `onStatusChange` callback handles unexpected disconnects — logs error, broadcasts `HW_STATUS_UPDATE` immediately without waiting for the 3 s hardware poll
 - IPC handlers: `wa-config:get` (returns `isSet` booleans for sensitive fields + plaintext phoneNumberId / domain), `wa-config:save` (encrypts non-empty sensitive fields via `safeStorage`, skips blank = keep existing, updates DB, restarts ngrok), `ngrok:status`
 - ngrok restart non-fatal on save — DB write succeeds regardless; connection error returned as warning in response
 - Settings sub-navigation extended to Operators / Assets / Movements / Events / WhatsApp

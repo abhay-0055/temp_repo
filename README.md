@@ -2,18 +2,74 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 15 complete (all phases done):** The Settings tab has Operators, Assets, Movements, Events, and WhatsApp sub-tabs. The WhatsApp tab lets admins enter WhatsApp Cloud API credentials (access token, phone number ID, webhook verify token) and ngrok tunnel config (auth token, static domain). Sensitive fields are encrypted at rest via Electron `safeStorage` (AES-256-GCM, key in OS keychain). Saving triggers an ngrok tunnel restart (~2 s downtime); the read-only Webhook URL updates after reconnect. A live Tunnel Status badge (ACTIVE/OFFLINE) reflects the hardware-polling broadcast. All 15 phases and all feature requirements are complete.
+> **Current state — Phase 15 complete + bug fixes:** All 15 phases and all feature requirements are complete. The Settings tab has Operators, Assets, Movements, Events, and WhatsApp sub-tabs. Post-launch fixes applied: Settings layout now scrolls correctly (form panels no longer overflow the window); the Movements preview area shows its placeholder text and correctly streams MP4 previews via an `fs.createReadStream`-based `asset://` protocol handler with proper `Range` request support.
 
 ## Prerequisites
 
 | Tool | Version | Notes |
 |---|---|---|
 | Node.js | 20 LTS or later | [nodejs.org](https://nodejs.org) |
+| FFmpeg | Any recent | `sudo apt install ffmpeg` (Linux) or ffmpeg.org |
+| ADB | Any recent | `sudo apt install adb` (Linux); enable USB Debugging on the Android phone |
 
 > **Linux only:** `serialport` requires `libudev`. Install with:
 > ```bash
 > sudo apt install libudev-dev
 > ```
+
+---
+
+## External service setup
+
+The app requires a Meta (WhatsApp Cloud API) account and an ngrok account before the booth can receive or send WhatsApp messages. Set these up before the first run.
+
+### 1. ngrok — static tunnel domain
+
+1. Sign up at [ngrok.com](https://ngrok.com).
+2. Copy your **Auth Token** from Dashboard → Authtokens.
+3. Create a **Static Domain**: Dashboard → Domains → New Domain (free tier includes one). It will look like `something.ngrok-free.app`.
+4. Note your full webhook URL: `https://<your-static-domain>/webhook` — you will need this in the next step.
+
+### 2. Meta Developer Console (WhatsApp Cloud API)
+
+1. Go to [developers.facebook.com](https://developers.facebook.com) → create an app → add the **WhatsApp** product.
+2. From WhatsApp → API Setup, collect:
+   - **Access Token** — temporary token for development; use a permanent System User token for production.
+   - **Phone Number ID** — the Meta-assigned ID for the number guests will message.
+3. Choose a **Webhook Verify Token** — any secret string you invent (e.g. `my-verify-secret`). You will enter this in both Meta's dashboard and in the app.
+4. Under WhatsApp → Configuration → Webhook:
+   - **Callback URL:** `https://<your-static-domain>/webhook`
+   - **Verify Token:** the string from step 3
+   - Subscribe to the **messages** field.
+
+> The webhook verification handshake only succeeds when the app is running and the ngrok tunnel is active. Start the app first, then click "Verify" in Meta's dashboard.
+
+### 3. Enter credentials in the app
+
+Once the app is running, log in as Admin and go to **Settings → WhatsApp**:
+
+| Field | Where to find it |
+|---|---|
+| WhatsApp Access Token | Meta → WhatsApp → API Setup |
+| Phone Number ID | Meta → WhatsApp → API Setup |
+| Webhook Verify Token | the string you chose above |
+| ngrok Auth Token | ngrok Dashboard → Authtokens |
+| ngrok Static Domain | ngrok Dashboard → Domains (without `https://`) |
+
+Click **Save & Reconnect**. The Tunnel Status badge turns green and the read-only Webhook URL field auto-populates.
+
+All sensitive fields are encrypted with AES-256-GCM at rest; the key is held in the OS keychain via Electron `safeStorage` — never written to disk in plaintext.
+
+### 4. Hardware
+
+| Device | Setup |
+|---|---|
+| Android phone (camera) | Enable USB Debugging in Developer Options; connect via USB. |
+| ESP32 robot arm | Connect via USB Serial. Port path and baud rate are stored in the `esp32_config` DB table (no UI yet — set directly in SQLite if needed). |
+
+> **Developing without hardware?** Everything works except ADB recording and ESP32 movement commands. The WhatsApp flow, webhook, kiosk screens, dashboard, all settings tabs, guest list, and video pipeline can all be exercised with only the Meta and ngrok credentials configured.
+
+---
 
 ## Running the project
 
@@ -66,7 +122,7 @@ src/
       whatsapp-service.ts — FR-02: sendTextMessage(), sendVideoMessage(), getDeliveryStatus(), webhook payload handler
       webhook-server.ts   — Express on :3000, GET /webhook verification + POST /webhook HMAC-SHA256 validation
       session-manager.ts  — FR-02/03/08/09/11: full guest session state machine (idle→complete), ADB/ESP32/FFmpeg/WA orchestration
-      ngrok-service.ts    — FR-18: startNgrok(), stopNgrok(), restartNgrok(), getNgrokStatus/WebhookUrl(); auto-starts on init
+      ngrok-service.ts    — FR-18: startNgrok(), stopNgrok(), restartNgrok(), getNgrokStatus/WebhookUrl(); auto-starts on init; onStatusChange broadcasts HW_STATUS_UPDATE immediately on disconnect/reconnect
       auth.ts             — bcrypt login, in-memory session store, requireSession/requireRole guards
     ipc/
       index.ts            — registers all IPC handlers
