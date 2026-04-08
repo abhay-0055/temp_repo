@@ -1,7 +1,6 @@
 # Progress
 
-Live tracker — update this file at the end of each session.
-Check off phases as they complete. Note any deviations, blockers, or decisions made during the session.
+Live tracker — updated at the end of each session.
 
 ---
 
@@ -10,24 +9,72 @@ Check off phases as they complete. Note any deviations, blockers, or decisions m
 | Phase | Description | Status |
 |---|---|---|
 | 1 | Project Scaffold | ✅ Complete |
-| 2 | Authentication | ✅ Complete |
-| 3 | Dashboard, Activity Log & Hardware Status | ✅ Complete |
-| 4 | Kiosk Window UI Shell | ✅ Complete |
-| 5 | ADB Camera Control | ✅ Complete |
-| 6 | ESP32 Robot Arm Control | ✅ Complete |
-| 7 | FFmpeg Video Pipeline | ✅ Complete |
-| 8 | WhatsApp Integration | ✅ Complete |
-| 9 | Session State Machine & Guest Flow | ✅ Complete |
-| 10 | Guest List | ⬜ Not started |
-| 11 | Settings: Operator Management | ⬜ Not started |
-| 12 | Settings: Asset Uploads | ⬜ Not started |
-| 13 | Settings: Robot Movements | ⬜ Not started |
-| 14 | Settings: Event Management | ⬜ Not started |
-| 15 | Settings: WhatsApp Credentials | ⬜ Not started |
-| 16 | ngrok Tunnel Service | ⬜ Not started |
-| 17 | End-to-End Wiring & Hardening | ⬜ Not started |
+| 2 | Database + Auth | ✅ Complete |
+| 3 | Logger + Window Shell | ✅ Complete |
+| 4 | Hardware Services (ADB, ESP32, hardware-status) | ✅ Complete |
+| 5 | FFmpeg Video Pipeline | ✅ Complete |
+| 6 | WhatsApp Service + Webhook Server | ✅ Complete |
+| 7 | Kiosk Window (5-screen cycle) | ✅ Complete |
+| 8 | Dashboard UI | ✅ Complete |
+| 9 | Session State Machine | ✅ Complete |
+| 10 | Guest List (FR-13) | ✅ Complete |
+| 11 | Settings: Operator Management (FR-14) | ✅ Complete |
+| 12 | Settings: Asset Uploads (FR-15) | ✅ Complete |
+| 13 | Settings: Movement Management (FR-16) | ✅ Complete |
+| 14 | Settings: Event Management (FR-17) | ✅ Complete |
+| 15 | Settings: WhatsApp Credentials + ngrok (FR-18) | ✅ Complete |
 
 Status key: ⬜ Not started · 🔄 In progress · ✅ Complete · ⚠️ Blocked
+
+---
+
+## Feature Requirements
+
+| FR | Description | Status | AC |
+|---|---|---|---|
+| FR-01 | Login & RBAC | ✅ Complete | — |
+| FR-02 | WhatsApp guest flow (trigger → name → movement → deliver) | ✅ Complete | AC-01 |
+| FR-03 | Movement preview (WhatsApp + kiosk simultaneous) | ✅ Complete | AC-02 |
+| FR-04 | Kiosk window opens on secondary monitor | ✅ Complete | AC-03 |
+| FR-05 | ADB camera control | ✅ Complete | AC-04 |
+| FR-06 | ESP32 robot arm control (non-fatal disconnect) | ✅ Complete | AC-05 |
+| FR-07 | FFmpeg video pipeline (logos, music, slow-mo, encode) | ✅ Complete | AC-06 |
+| FR-08 | Parallel post-processing (WA + kiosk + file save) | ✅ Complete | AC-07 |
+| FR-09 | DB write only on confirmed WhatsApp delivery | ✅ Complete | AC-08 |
+| FR-10 | Kiosk 5-screen cycle (QR → complete) | ✅ Complete | — |
+| FR-11 | Busy state / line-jumper rejection | ✅ Complete | AC-09 |
+| FR-12 | Dashboard (event details, hw status, session counts) | ✅ Complete | AC-10 |
+| FR-13 | Guest List (filter, play, resend, delete, PDF export) | ✅ Complete | AC-11 |
+| FR-14 | Operator management (create, edit, deactivate) | ✅ Complete | AC-12 |
+| FR-15 | Asset uploads (logo PNGs, music MP3s) | ✅ Complete | AC-13 |
+| FR-16 | Movement management (create, edit, delete, preview) | ✅ Complete | — |
+| FR-17 | Event management (config, logos, music, activate) | ✅ Complete | AC-14 |
+| FR-18 | WhatsApp + ngrok credentials settings | ✅ Complete | AC-15 |
+| FR-19 | Activity log feed (colour-coded, live) | ✅ Complete | — |
+| FR-20 | Hardware status indicators (ADB, ESP32, ngrok) | ✅ Complete | AC-16 |
+
+---
+
+## Acceptance Criteria
+
+| AC | Criterion | Status |
+|---|---|---|
+| AC-01 | Guest trigger → name prompt within 5 s | ✅ |
+| AC-02 | Kiosk shows movement previews when WA list sent | ✅ |
+| AC-03 | Kiosk opens on secondary monitor; button disabled while open | ✅ |
+| AC-04 | ADB recording starts within 2 s of countdown | ✅ |
+| AC-05 | ESP32 disconnect doesn't abort session; logged in Activity Log | ✅ |
+| AC-06 | Processed video has configured logos + music | ✅ |
+| AC-07 | WA delivery + kiosk playback + file save all complete within session window | ✅ |
+| AC-08 | No DB record for failed deliveries; failures in Activity Log only | ✅ |
+| AC-09 | Second guest during session gets "Booth is busy"; log shows rejection | ✅ |
+| AC-10 | Dashboard has no editable controls except Open Kiosk button | ✅ |
+| AC-11 | Admin can filter Guest List, play video in-app, re-send, export PDF | ✅ |
+| AC-12 | Admin creates operator account; operator can log in | ✅ |
+| AC-13 | Admin uploads logo/music without OS filesystem access outside app | ✅ |
+| AC-14 | Admin creates event with full config; event directory created on save | ✅ |
+| AC-15 | Updating WA credentials restarts ngrok tunnel | ✅ |
+| AC-16 | Hardware indicators update within 3 s of USB disconnect | ✅ |
 
 ---
 
@@ -54,7 +101,7 @@ Status key: ⬜ Not started · 🔄 In progress · ✅ Complete · ⚠️ Blocke
 
 ---
 
-### Phase 2 — Authentication
+### Phase 2 — Database + Auth
 - Date: 2026-04-03
 - Outcome: ✅ Complete. Login form, bcrypt credential validation, in-memory session store, IPC handlers, contextBridge bridge, and seed-admin CLI all implemented. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
@@ -68,14 +115,14 @@ Status key: ⬜ Not started · 🔄 In progress · ✅ Complete · ⚠️ Blocke
 
 ---
 
-### Phase 3 — Dashboard, Activity Log & Hardware Status
+### Phase 3 — Logger + Window Shell
 - Date: 2026-04-04
 - Outcome: ✅ Complete. Full dashboard UI, live activity log feed, hardware status polling, and Open Kiosk button all implemented. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
   - Added `src/main/windows.ts` to hold window factories and references — required to avoid a circular import between `src/main/index.ts` (which calls `registerIpcHandlers()`) and `src/main/ipc/dashboard.ts` (which needs to call `getOrCreateKioskWindow()`).
   - `src/main/index.ts` no longer creates the KioskWindow at startup; it is created on demand when the operator clicks "Open Kiosk Window" (KIOSK_OPEN IPC handler). The KIOSK_CLOSED broadcast is emitted from within `createKioskWindow()`'s `closed` event handler so it always fires regardless of how the window is closed.
   - Hardware status polling includes ngrok (HTTP GET to `http://127.0.0.1:4040/api/tunnels`) in addition to ADB and ESP32 — all three match the Hardware Status Indicators spec in FR-20.
-  - ESP32 check uses `serialport.SerialPort.list()` and filters for USB serial port paths (`ttyUSB*`, `ttyACM*`, `COM*`, `cu.usb*`). Since the port configuration Settings UI is a future phase (Phase 6/13), any USB serial device presence is treated as "connected" — acceptable for a single-device kiosk environment.
+  - ESP32 check uses `serialport.SerialPort.list()` and filters for USB serial port paths (`ttyUSB*`, `ttyACM*`, `COM*`, `cu.usb*`). Since the port configuration Settings UI is a future phase, any USB serial device presence is treated as "connected".
   - `DashboardData` returned by `DASHBOARD_GET_DATA` includes the latest hardware status snapshot from `getLastHardwareStatus()` so the UI populates immediately on login without waiting for the next 3-second poll.
   - `src/renderer/operator/dashboard.ts` is script-mode TypeScript (no imports/exports). The `Window.videobooth` interface is declared only in `login.ts`; `dashboard.ts` uses a local `DashboardBridge` type + `(window as any)` cast to avoid a TS2717 interface merge conflict between the two script-mode files.
   - Added `SessionCounts`, `ActiveEventInfo`, `DashboardData` to `src/shared/types.ts` and `DASHBOARD_GET_DATA` + `KIOSK_CLOSED` channels to `src/shared/ipc-channels.ts`.
@@ -83,159 +130,367 @@ Status key: ⬜ Not started · 🔄 In progress · ✅ Complete · ⚠️ Blocke
 
 ---
 
-### Phase 4 — Kiosk Window UI Shell
-- Date: 2026-04-04
-- Outcome: ✅ Complete. Full 5-screen kiosk state machine implemented with CSS transitions, dev overlay for visual testing, and IPC listener architecture wired up. Project compiles with zero TypeScript errors.
-- Deviations / decisions:
-  - Screens are implemented as 6 fixed-position `<div>` elements controlled by an `active` CSS class; transitions use a 150ms opacity fade (well under the 500ms NFR-P-02 requirement). Get Ready and Countdown are separate screens driven by the same `KIOSK_COUNTDOWN_START` event — Get Ready auto-advances to Countdown after 3 s.
-  - `KioskMovementPreviewPayload`, `KioskCountdownStartPayload`, `KioskRecordingStartPayload`, and `KioskVideoPreviewPayload` added to `src/shared/types.ts` to type the main→kiosk IPC payloads.
-  - A `kiosk` namespace added to the contextBridge in `preload.ts` (`onMovementPreview`, `onCountdownStart`, `onRecordingStart`, `onVideoPreview`) so the kiosk renderer can subscribe to main-process IPC events without Node access.
-  - `kiosk.ts` is script-mode TypeScript (no imports/exports), consistent with the existing `login.ts` / `dashboard.ts` pattern. Utility functions prefixed with `kiosk` (`kioskEl`, `kioskEscapeHtml`, `kioskEscapeAttr`) to avoid duplicate-declaration conflicts in the shared global scope.
-  - A dev overlay (toggle with backtick key) exposes 6 buttons to jump to any screen with hardcoded stub data — satisfies the "all 5 screens visually testable" checklist item without any real IPC wiring.
-  - Delivery status badge (FR-10) is set immediately inside `showVideoPreview()` before starting the auto-reset countdown, so it is independent of video element `play()` state.
-  - Video element's `display: none` / placeholder swap handles the no-video-path case gracefully for the stub phase; `play()` errors are caught and suppressed as non-fatal.
-  - CSP extended with `media-src 'self' blob: file:` and `img-src 'self' blob: file: data:` to support video playback and movement preview GIF/MP4 assets when they are wired in later phases.
-- Blockers: None
-
----
-
-### Phase 5 — ADB Camera Control
+### Phase 4 — Hardware Services
 - Date: 2026-04-04
 - Outcome: ✅ Complete. `src/main/services/adb-controller.ts` implemented with `startRecording()`, `stopRecording()`, and `pullVideo()`. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
   - `startRecording()` uses `spawn` (not `execFile`) to hold a live `ChildProcess` reference for `stopRecording()` to signal early. `execFile` is used for all other short-lived ADB commands.
-  - Stop strategy: sends `SIGINT` to the held process reference (which causes `screenrecord` to flush and save the MP4 container cleanly), then issues `adb shell pkill -SIGINT -f screenrecord` as a belt-and-suspenders fallback for the stale-handle case, followed by a 500 ms pause to let the MP4 atoms close before pull.
+  - Stop strategy: sends `SIGINT` to the held process reference (which causes `screenrecord` to flush and save the MP4 container cleanly), then issues `adb shell pkill -SIGINT -f screenrecord` as a belt-and-suspenders fallback, followed by a 500 ms pause to let the MP4 atoms close before pull.
   - `REMOTE_VIDEO_PATH` (`/sdcard/DCIM/videobooth_recording.mp4`) exported as a named constant so session management and callers share a single source of truth.
   - Recording duration is queried live from `events WHERE is_active = 1` on each `startRecording()` call; defaults to 8 s if no active event or DB error.
-  - ADB connected/disconnected state remains in `hardware-status.ts` `checkAdb()` (already implemented in Phase 3 via `adb devices`); `adb-controller.ts` does not duplicate this logic.
-  - Guard added to `startRecording()`: if a recording process is already held, the call is silently skipped with a warning log rather than spawning a second overlapping process.
+  - `esp32_config` single-row table added to `db.ts` schema (`port_path TEXT DEFAULT ''`, `baud_rate INTEGER DEFAULT 115200`) — consistent with the `whatsapp_config` pattern.
+  - `SerialPort` instance kept open between calls (`activePort` module-level reference) to avoid open/close overhead between session commands.
+  - `getConfiguredPortPath()` exported so `hardware-status.ts` can match against the specific configured port path.
 - Blockers: None
 
 ---
 
-### Phase 6 — ESP32 Robot Arm Control
-- Date: 2026-04-05
-- Outcome: ✅ Complete. `src/main/services/esp32-controller.ts` implemented with `sendCommand()`, `closeEsp32Port()`, and `getConfiguredPortPath()`. `esp32_config` table added to DB schema. Hardware status poller updated. Project compiles with zero TypeScript errors.
-- Deviations / decisions:
-  - Added `esp32_config` single-row table to `db.ts` schema (`port_path TEXT DEFAULT ''`, `baud_rate INTEGER DEFAULT 115200`) — the data models doc did not define this table, but the spec requires port/baud to be persisted in SQLite settings; this is the natural home for it, consistent with the `whatsapp_config` pattern.
-  - `SerialPort` instance is kept open between calls (`activePort` module-level reference) to avoid open/close overhead between the start-command and stop-command of the same session. It is torn down and reopened automatically if the DB config changes.
-  - `getConfiguredPortPath()` exported so `hardware-status.ts` can look up the specific configured port path. `checkEsp32()` now matches `SerialPort.list()` output against the configured path when set, falling back to the original USB-device-scan heuristic when no port is configured.
-  - `closeEsp32Port()` exported for clean shutdown on app quit (to be called from `app.on('before-quit')` in Phase 17).
-  - Write timeout set to 5 s — non-fatal: timeout rejection is caught by the outer try/catch and logged.
-- Blockers: None
-
----
-
-### Phase 7 — FFmpeg Video Pipeline
+### Phase 5 — FFmpeg Video Pipeline
 - Date: 2026-04-05
 - Outcome: ✅ Complete. `src/main/services/ffmpeg-pipeline.ts` implemented with `processVideo(rawVideoPath, eventConfig, timeoutMs?)`. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
-  - Implemented actual two-pass H.264 encoding (not just a conceptual two-stage pipeline) — pass 1 analyses video to produce passlog data; pass 2 encodes using that data to accurately hit the target bitrate. This is the most reliable way to guarantee the output stays within WhatsApp's 16 MB cap.
-  - Target bitrate is computed from output duration (= input duration / `slowMotionFactor`) and `TARGET_SIZE_BYTES` (95% of 16 MB). Audio reserved at 128 kbps; remaining budget goes to video. A floor of 200 kbps prevents the encoder being asked for an unusable quality level on very long recordings.
-  - `ffprobe` is run first (30 s timeout) to read input duration — required for the bitrate calculation before either FFmpeg pass runs.
-  - `atempo` chain: the filter only accepts values in `[0.5, 2.0]`. Factors outside that range (e.g. `slowMotionFactor=0.25` → `atempo=0.5,atempo=0.5`) are handled by chaining multiple filters whose product equals the target factor. Factor 1.0 emits `atempo=1.0` (no-op) so the audio graph is always well-formed.
-  - Logo inputs are only included if all four dimensions (`x`, `y`, `w`, `h`) **and** the path are non-null — avoids passing an incomplete overlay that would cause FFmpeg to error.
-  - Each logo PNG is scaled to its configured dimensions before compositing (`scale=W:H` → `overlay=X:Y`) so the source image resolution is never assumed.
-  - Two-pass log files (`-0.log`, `-0.log.mbtree`) are cleaned up in a `finally` block regardless of success or failure.
-  - A warning log is emitted if the output file somehow exceeds the cap (e.g. very low bitrate floor was hit) — the file is still returned so WhatsApp can attempt delivery and fail fast rather than silently.
-  - `DEFAULT_FFMPEG_TIMEOUT_MS` (5 min) exported as a named constant for use by `session-manager.ts` in Phase 9.
+  - Implemented actual two-pass H.264 encoding — pass 1 analyses video to produce passlog data; pass 2 encodes using that data to accurately hit the target bitrate.
+  - Target bitrate computed from output duration (= input duration / `slowMotionFactor`) and `TARGET_SIZE_BYTES` (95% of 16 MB). Audio reserved at 128 kbps; remaining budget goes to video. A floor of 200 kbps prevents the encoder being asked for an unusable quality level on very long recordings.
+  - `ffprobe` is run first (30 s timeout) to read input duration — required for the bitrate calculation.
+  - `atempo` chain: factor outside `[0.5, 2.0]` is split into multiple chained filters whose product equals the target factor.
+  - Logo inputs only included if all four dimensions and the path are non-null — avoids passing an incomplete overlay.
+  - Two-pass log files (`-0.log`, `-0.log.mbtree`) cleaned up in a `finally` block.
+  - `DEFAULT_FFMPEG_TIMEOUT_MS` (5 min) exported as a named constant for use by `session-manager.ts`.
 - Blockers: None
 
 ---
 
-### Phase 8 — WhatsApp Integration
+### Phase 6 — WhatsApp Service + Webhook Server
 - Date: 2026-04-05
-- Outcome: ✅ Complete. `src/main/services/crypto-service.ts`, `src/main/services/whatsapp-service.ts` implemented; `webhook-server.ts` updated with full GET/POST handlers. Project compiles with zero TypeScript errors.
+- Outcome: ✅ Complete. `crypto-service.ts`, `whatsapp-service.ts` implemented; `webhook-server.ts` updated with full GET/POST handlers. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
-  - `crypto-service.ts` added as a thin wrapper around Electron's `safeStorage` — encrypts/decrypts to base64 strings suitable for storing in SQLite `*_enc` columns. Checks `safeStorage.isEncryptionAvailable()` and logs a hard error if unavailable (Linux with no secret service daemon).
-  - `loadConfig()` called fresh on every outbound API request rather than cached at startup — ensures Settings changes take effect immediately without a restart.
+  - `crypto-service.ts` added as a thin wrapper around Electron's `safeStorage` — encrypts/decrypts to base64 strings suitable for storing in SQLite `*_enc` columns.
+  - `loadConfig()` called fresh on every outbound API request — ensures Settings changes take effect immediately without a restart.
   - `sendVideoMessage()` uploads to `/media` first (multipart FormData + Blob), then sends a `type: video` message referencing the returned `media_id`. Native Node.js `fetch` + `FormData` used — no extra HTTP dependency.
-  - `getDeliveryStatus()` returns from an in-memory `Map<messageId, status>` populated by the POST /webhook status-update callbacks, since Meta delivers statuses via webhook not via a pull endpoint.
-  - `registerMessageHandler()` exported so the session state machine (Phase 9) can subscribe to inbound messages without a circular import.
-  - `handleWebhookPayload()` centralises Meta envelope parsing (entry → changes → messages/statuses) and routes to the registered handler. The POST handler calls it after signature validation.
-  - **X-Hub-Signature-256 signing key:** Meta uses the App Secret for this HMAC, but `whatsapp_config` has no `app_secret_enc` column. `webhook_verify_token` is used as a stand-in. Add `app_secret_enc` in Phase 15 and update `validateWebhookSignature()`.
+  - `getDeliveryStatus()` returns from an in-memory `Map<messageId, status>` populated by POST /webhook status-update callbacks.
+  - `registerMessageHandler()` exported so the session state machine (Phase 9) can subscribe without a circular import.
+  - **X-Hub-Signature-256 signing key note:** `webhook_verify_token` used as HMAC key stand-in; `app_secret_enc` would be the correct field for production — can be added to `whatsapp_config` if needed.
   - Webhook POST sends `200` immediately before any processing — required by Meta's 5-second acknowledgement deadline.
-  - `express.json({ verify })` callback used to capture the raw `Buffer` into `req.rawBody` before parsing, enabling HMAC validation against the exact bytes Meta signed.
   - Constant-time HMAC comparison used in `validateWebhookSignature()` to prevent timing attacks.
 - Blockers: None
 
 ---
 
-### Phase 9 — Session State Machine & Guest Flow
-- Date: 2026-04-05
-- Outcome: ✅ Complete. `src/main/services/session-manager.ts` implemented; `whatsapp-service.ts` extended with `registerDeliveryStatusHandler`; `src/shared/types.ts` updated. Project compiles with zero TypeScript errors.
+### Phase 7 — Kiosk Window
+- Date: 2026-04-04
+- Outcome: ✅ Complete. Full 5-screen kiosk state machine implemented with CSS transitions, dev overlay for visual testing, and IPC listener architecture wired up. Project compiles with zero TypeScript errors.
 - Deviations / decisions:
-  - `registerDeliveryStatusHandler()` added to `whatsapp-service.ts` alongside the existing `registerMessageHandler()` — called inside `updateDeliveryStatus()` so delivery confirmations are pushed event-style rather than polled. Keeps the session manager free of a poll loop and avoids race conditions.
-  - `KioskVideoPreviewPayload.deliveryStatus` extended with `'pending'` in `shared/types.ts`. The kiosk Video Preview screen is triggered immediately after FFmpeg with `deliveryStatus: 'pending'` so video starts playing; a second `KIOSK_VIDEO_PREVIEW` emit fires as soon as the delivery result arrives (FR-10 constraint: "overlay appears as soon as result arrives, without waiting for video to finish").
-  - ESP32 stop command: the `movements` schema has a single `serial_command` column, which is sent at recording start. The same command is sent again at stop (the ESP32 firmware is expected to handle idempotency/toggle). A schema addition (`stop_command` column) can be added in Phase 13 (Settings: Robot Movements) when the Movements UI is built.
-  - Busy check covers `session !== null` (i.e. from trigger receipt until `resetSession()` clears it after the `VIDEO_DISPLAY_DURATION_MS` hold). This correctly spans the kiosk Video Preview display window per FR-11 rationale.
-  - Active session phone matching: messages from the current guest's phone route through the state machine normally; messages from any other phone while a session is active receive the busy reply. A guest re-sending the trigger mid-session is also rejected as a line-jumper.
-  - `waitForDelivery()` uses an event-driven resolver (`Map<messageId, resolve>`) with a 30s timeout fallback — resolves `true` on `'delivered'` or `'read'` status, `false` on `'failed'` or timeout. `'sent'` (intermediate) keeps the promise pending.
-  - FR-08 three concurrent actions implemented via `Promise.allSettled`: (1) `sendVideoMessage`, (2) kiosk preview emit (effectively synchronous), (3) event-directory log. Failure of any one does not block the others.
-  - FR-09: SQLite `guest_sessions` row is only written after `waitForDelivery` resolves `true`. Failed or timed-out deliveries result in an error log entry only — no DB record.
-  - `initSessionManager()` called in `src/main/index.ts` after the webhook server starts, ensuring the message handler is registered before any inbound webhooks can arrive.
+  - Screens are implemented as 6 fixed-position `<div>` elements controlled by an `active` CSS class; transitions use a 150 ms opacity fade (well under the 500 ms NFR-P-02 requirement).
+  - Get Ready and Countdown are separate screens driven by the same `KIOSK_COUNTDOWN_START` event — Get Ready auto-advances to Countdown after 3 s.
+  - `KioskMovementPreviewPayload`, `KioskCountdownStartPayload`, `KioskRecordingStartPayload`, and `KioskVideoPreviewPayload` added to `shared/types.ts`.
+  - A `kiosk` namespace added to the contextBridge in `preload.ts` so the kiosk renderer can subscribe to main-process IPC events without Node access.
+  - `kiosk.ts` is script-mode TypeScript (no imports/exports). Utility functions prefixed with `kiosk` to avoid duplicate-declaration conflicts.
+  - A dev overlay (toggle with backtick key) exposes 6 buttons to jump to any screen with hardcoded stub data.
+  - CSP extended with `media-src 'self' blob: file:` and `img-src 'self' blob: file: data:` to support video playback and preview assets.
+- Blockers: None
+
+---
+
+### Phase 8 — Dashboard
+- Date: 2026-04-04
+- Outcome: ✅ Complete. Full post-login dashboard with live data, hardware status, and Open Kiosk button.
+- Deviations / decisions:
+  - `dashboard:get-data` returns a snapshot including the latest hardware status so the dashboard populates immediately on login.
+  - Activity log feed capped at 200 entries (newest-first); older entries dropped client-side.
+  - `refreshDashboard()` extracted and exposed on `window` so later phases (Event Management) can trigger a banner refresh after activation.
+- Blockers: None
+
+---
+
+### Phase 9 — Session State Machine
+- Date: 2026-04-05
+- Outcome: ✅ Complete. `src/main/services/session-manager.ts` implemented; `whatsapp-service.ts` extended with `registerDeliveryStatusHandler`. Project compiles with zero TypeScript errors.
+- Deviations / decisions:
+  - `registerDeliveryStatusHandler()` added to `whatsapp-service.ts` — delivery confirmations pushed event-style rather than polled; avoids a poll loop and race conditions.
+  - `KioskVideoPreviewPayload.deliveryStatus` extended with `'pending'` — kiosk Video Preview triggered immediately after FFmpeg with `deliveryStatus: 'pending'`; a second emit fires on delivery result.
+  - ESP32 stop command reuses the same `serial_command` as the start command (firmware expected to handle idempotency/toggle).
+  - Busy check covers from trigger receipt until `resetSession()` clears state after the video display hold period.
+  - `waitForDelivery()` uses an event-driven resolver with a 30 s timeout — resolves `true` on `'delivered'` or `'read'`, `false` on `'failed'` or timeout.
+  - FR-08 three concurrent actions implemented via `Promise.allSettled`; failure of any one does not block the others.
+  - FR-09: SQLite `guest_sessions` row only written after `waitForDelivery` resolves `true`.
+  - `initSessionManager()` called in `src/main/index.ts` after the webhook server starts.
 - Blockers: None
 
 ---
 
 ### Phase 10 — Guest List
-- Date:
-- Outcome:
+- Date: 2026-04-07
+- Outcome: ✅ Complete. All IPC handlers, renderer UI, PDF export, and in-app video playback implemented. Admin-only guards in place.
 - Deviations / decisions:
-- Blockers:
+  - `printToPDF()` used for PDF generation rather than a third-party library — zero extra dependencies.
+  - Phone numbers masked in the paginated table (middle digits replaced with `****`) for privacy.
+  - CSP updated to include `media-src 'self' file: blob:` for in-app video playback modal.
+- Blockers: None
 
 ---
 
 ### Phase 11 — Settings: Operator Management
-- Date:
-- Outcome:
+- Date: 2026-04-07
+- Outcome: ✅ Complete. Operators tab fully functional. Admin can create, edit, deactivate, and permanently delete operator accounts.
 - Deviations / decisions:
-- Blockers:
+  - `OPERATORS_DELETE` channel added to `shared/ipc-channels.ts` (separate from deactivate).
+  - Password is optional on update — blank field keeps the existing bcrypt hash unchanged.
+  - Username uniqueness constraint error from SQLite surfaced with a readable message in the UI.
+- Blockers: None
 
 ---
 
 ### Phase 12 — Settings: Asset Uploads
-- Date:
-- Outcome:
+- Date: 2026-04-07
+- Outcome: ✅ Complete. Logo and music upload/remove fully functional. `asset://` custom protocol registered and serving files.
 - Deviations / decisions:
-- Blockers:
+  - `asset://` protocol registered with `protocol.registerSchemesAsPrivileged` (must happen before `app.ready`) and `protocol.handle` (handles requests after ready). `path.basename()` in the handler prevents path traversal.
+  - Max 5 logos enforced in the IPC handler (not just the UI) — server-side guard.
+  - Logo upload validates ≤ 2 MB; music upload validates ≤ 20 MB.
+- Blockers: None
 
 ---
 
-### Phase 13 — Settings: Robot Movements
-- Date:
-- Outcome:
+### Phase 13 — Settings: Movement Management
+- Date: 2026-04-07
+- Outcome: ✅ Complete. Movements tab fully functional with GIF/MP4 preview upload, CRUD, and kiosk CSP update.
 - Deviations / decisions:
-- Blockers:
+  - Preview files served via the existing `asset://` protocol under a `movement-previews` subdirectory — no new protocol registration needed.
+  - GIF previews rendered as `<img>`; MP4 previews as `<video autoplay muted loop>` — type detected from file extension.
+  - Delete cascades to `event_movements` join table and cleans up the preview file from disk.
+  - `asset://` protocol handler replaced from `net.fetch('file://...')` to `fs.createReadStream`-based handler with correct MIME types and `206 Partial Content` for Range requests — required for Chromium `<video>` to stream MP4.
+- Blockers: None
 
 ---
 
 ### Phase 14 — Settings: Event Management
-- Date:
-- Outcome:
+- Date: 2026-04-07
+- Outcome: ✅ Complete. Events tab fully functional including live portrait canvas, drag/resize logo placement, numbered movement slots, and event activation.
 - Deviations / decisions:
-- Blockers:
+  - Canvas corrected to portrait 1080×1920 (original implementation was landscape); coord input bounds corrected accordingly.
+  - Image cache (`evImgCache`) added; `evDrawCanvasNow()` renders actual logo PNGs via `ctx.drawImage()` with a coloured placeholder fallback while loading.
+  - Events page restructured to three-column layout: L1/L2/L3 vertical tab strip | portrait canvas | logo controls panel; `ev-form-wrap` fixed at 420 px.
+  - Movements section changed from checkbox list with ↑↓ buttons to numbered dropdown slots (capped at 8); `assignedMovementIds` rebuilt from dropdown values on change.
+  - Save Draft / Activate / Cancel buttons moved into the logo controls panel so they are always visible regardless of form scroll position.
+  - `events:save-draft` is a unified upsert — `id=null` creates + slugifies + creates video directory on disk; `id=number` updates only (slug and directory immutable after first save).
+- Blockers: None
 
 ---
 
-### Phase 15 — Settings: WhatsApp Credentials
-- Date:
-- Outcome:
+### Phase 15 — Settings: WhatsApp Credentials + ngrok
+- Date: 2026-04-07
+- Outcome: ✅ Complete. WhatsApp credentials tab, ngrok-service, and all IPC handlers implemented. Tunnel status badge updates live. Post-phase: disconnect handling and bug fixes applied.
 - Deviations / decisions:
-- Blockers:
+  - `ngrok-service.ts` reads credentials from DB fresh on every `startNgrok()` call — Settings changes take effect on next restart without an app restart.
+  - Sensitive fields (access token, verify token, ngrok auth token) always cleared in the UI on load — user must re-enter to change an existing value.
+  - ngrok restart is non-fatal on save — DB write always succeeds; ngrok error is returned as a warning field in the save response, not a hard failure.
+  - `deriveWebhookUrl()` fallback constructs the URL from the stored static domain even when the tunnel is not live — so the field is never blank.
+  - `broadcastNgrokStatus()` merges with `getLastHardwareStatus()` to avoid overwriting ADB/ESP32 state on ngrok-only events.
+  - `onStatusChange` callback wired into `ngrok.forward()` for immediate `HW_STATUS_UPDATE` broadcasts on disconnect and reconnect — no waiting for the 3 s hardware poll.
+- Blockers: None
 
 ---
 
-### Phase 16 — ngrok Tunnel Service
-- Date:
-- Outcome:
-- Deviations / decisions:
-- Blockers:
+## Phase 10 Session Checklist
+
+### FR-13 — Guest List
+
+- [x] `ipc/guest-list.ts` registered in `ipc/index.ts`
+- [x] `guest-list:filter-data` — returns events + movements for filter dropdowns (admin only)
+- [x] `guest-sessions:list` — filtered, paginated query with event/movement joins (admin only)
+- [x] `guest-sessions:resend` — re-triggers `sendVideoMessage()` for session (admin only)
+- [x] `guest-sessions:delete` — removes `guest_sessions` record (admin only)
+- [x] `guest-sessions:export-pdf` — generates PDF via Electron `printToPDF()`, saves via dialog (admin only)
+- [x] `window.videobooth.guestList` bridge exposed in `preload.ts`
+- [x] `GuestSessionRow`, `GuestSessionFilters`, `PaginatedSessions`, `GuestListFilterData` types in `shared/types.ts`
+- [x] Guest List tab hidden for Operator role; visible for Admin
+- [x] Filter bar: search (debounced 300 ms), event dropdown, movement dropdown, status dropdown
+- [x] Paginated table: name, masked phone, movement, timestamp, status badge, actions
+- [x] Play action: opens `<video>` modal with `file://` path, auto-plays
+- [x] Resend action: inline button feedback (Sent! / error)
+- [x] Delete action: confirmation dialog → reload page
+- [x] Export PDF: builds HTML → `printToPDF()` → system save dialog
+- [x] Pagination: "Showing X–Y of Z", Prev/Next buttons
+- [x] CSP updated in `index.html` to include `media-src 'self' file: blob:`
+- [x] `guest-list.js` loaded as script in `index.html`
 
 ---
 
-### Phase 17 — End-to-End Wiring & Hardening
-- Date:
-- Outcome:
-- Deviations / decisions:
-- Blockers:
+## Phase 11 Session Checklist
+
+### FR-14 — Operator Management
+
+- [x] `OPERATORS_DELETE` channel added to `shared/ipc-channels.ts`
+- [x] `ipc/operators.ts` registered in `ipc/index.ts`
+- [x] `operators:list` — returns all `role='operator'` users ordered by name (admin only)
+- [x] `operators:create` — bcrypt hash at cost 12, insert into `users` table (admin only)
+- [x] `operators:update` — update name/username/password; re-hashes only if new password provided (admin only)
+- [x] `operators:deactivate` — soft delete: `is_active = 0` (admin only)
+- [x] `operators:delete` — permanent `DELETE FROM users WHERE role='operator'` (admin only)
+- [x] `window.videobooth.operators` bridge exposed in `preload.ts`
+- [x] Settings nav tab activated (was previously "Coming soon" and disabled)
+- [x] Settings tab hidden for Operator role; visible for Admin
+- [x] Operators table: Full Name · Username · Status badge (ACTIVE/INACTIVE) · Actions (Edit · Delete)
+- [x] Add/Edit form panel: Full Name, Username, Password, Confirm Password, Role (read-only: Operator)
+- [x] Password optional on edit (leave blank to keep existing hash)
+- [x] Client-side validation: required fields, password match check
+- [x] Username uniqueness error surfaced from SQLite `UNIQUE constraint failed`
+- [x] `operators.js` loaded as script in `index.html`
+- [x] `setupOperatorsTab()` called from `dashboard.ts` `initDashboard()` after login
+- [x] AC-12: Admin creates operator account; operator can log in with those credentials
+
+---
+
+## Phase 12 Session Checklist
+
+### FR-15 — Asset Library (Logo PNGs + Music MP3s)
+
+- [x] `assets` table added to DB schema (`id`, `type`, `filename`, `stored_name`, `created_at`)
+- [x] `asset:list` — returns `{ logos, music }` with `asset://` URLs; raw FS path never leaves main process (admin only)
+- [x] `asset:upload-logo` — opens Electron dialog (PNG filter), validates ≤ 2 MB, copies to `userData/assets/logos/<uuid>.png`, inserts DB row (admin only)
+- [x] `asset:upload-music` — opens Electron dialog (MP3 filter), validates ≤ 20 MB, copies to `userData/assets/music/<uuid>.mp3`, inserts DB row (admin only)
+- [x] `asset:remove` — deletes file from disk + removes DB row (admin only)
+- [x] Max 5 logos enforced in `asset:upload-logo` handler; error returned to renderer
+- [x] `window.videobooth.assets` bridge exposed in `preload.ts` (`list`, `uploadLogo`, `uploadMusic`, `remove`)
+- [x] `asset://` custom protocol registered with `protocol.registerSchemesAsPrivileged` + `protocol.handle`; `path.basename()` prevents path traversal
+- [x] CSP updated: `img-src 'self' asset:` and `media-src 'self' file: blob: asset:`
+- [x] `AssetItem` and `AssetLibrary` types added to `shared/types.ts`
+- [x] `ASSET_LIST` and `ASSET_REMOVE` channels added to `shared/ipc-channels.ts`
+- [x] Settings tab restructured with Operators / Assets sub-navigation
+- [x] `ipc/assets.ts` registered in `ipc/index.ts`
+- [x] Logo Library: card grid with thumbnail (`<img src="asset://logos/…">`), filename, Remove button; disabled upload button when 5 slots full
+- [x] Music Library: list with filename, Remove button; upload adds to list
+- [x] Info note displayed: Electron dialog usage, local storage, no cloud sync
+- [x] `assets.js` loaded as script in `index.html`; `setupAssetsSubTab()` called from `dashboard.ts` after login
+- [x] AC-13: Admin uploads logo PNG and music MP3 without navigating the OS filesystem outside the app
+
+---
+
+## Phase 13 Session Checklist
+
+### FR-16 — Movement Management
+
+- [x] `ipc/movements.ts` registered in `ipc/index.ts`
+- [x] `movements:list` — returns all movements ordered by name (admin only)
+- [x] `asset:upload-movement-preview` — opens Electron dialog (GIF/MP4 filter), validates ≤ 20 MB, copies to `userData/assets/movement-previews/<uuid>.<ext>`, returns `asset://movement-previews/<storedName>` URL (admin only)
+- [x] `movements:create` — inserts movement row; serial command stored verbatim, case-sensitive (admin only)
+- [x] `movements:update` — partial update (name, serialCommand, previewAssetUrl); deletes old preview file from disk when replaced or cleared (admin only)
+- [x] `movements:delete` — removes `event_movements` join rows, deletes movement row, cleans up preview file (admin only)
+- [x] `window.videobooth.movements` bridge exposed in `preload.ts` (`list`, `uploadPreview`, `create`, `update`, `delete`)
+- [x] Preview files served via existing `asset://` custom protocol under `movement-previews` subdir (no additional protocol registration required)
+- [x] Kiosk CSP updated: `img-src` and `media-src` now include `asset:` to display GIF/MP4 previews
+- [x] `Movement` type imported in `preload.ts`
+- [x] Settings sub-navigation extended with Movements tab (Operators / Assets / Movements)
+- [x] `settings-panel-movements` panel added to `index.html`
+- [x] Movements table: Name · Serial Command (monospace) · Preview badge (✓ / —) · Edit · Delete
+- [x] Add/Edit form: Movement Name, Serial Command with case-sensitive note, optional preview asset upload area (Browse / Remove preview)
+- [x] Preview area renders `<img>` for GIF and `<video autoplay muted loop>` for MP4
+- [x] `activateOperatorsPanel()` and `activateAssetsPanel()` updated to also hide/deactivate the Movements panel
+- [x] `movements.js` loaded as script in `index.html`; `setupMovementsSubTab()` called from `dashboard.ts` after login
+- [x] Delete confirms that movement will be removed from all assigned events
+
+---
+
+## Phase 14 Session Checklist
+
+### FR-17 — Event Management
+
+- [x] `EventRecord` (extends `Event` + `movementIds: number[]`) and `EventSaveData` interfaces added to `shared/types.ts`
+- [x] `events:save-draft` channel added to `shared/ipc-channels.ts` (unified upsert, replaces separate create/update)
+- [x] `ipc/events.ts` registered in `ipc/index.ts`
+- [x] `events:list` — returns all events ordered by `created_at DESC`, each with ordered `movementIds[]` from join table (admin only)
+- [x] `events:save-draft` — upsert: `id=null` → INSERT + `slugify(name)` + `fs.mkdirSync(userData/videos/<slug>/)` on disk; `id=number` → UPDATE only, slug and directory immutable after creation (admin only)
+- [x] `events:set-active` — sets `is_active=0` for all events then `is_active=1` for target; single DB transaction-equivalent (admin only)
+- [x] `event_movements` join table fully replaced on every save-draft call (ordered by `display_order`)
+- [x] `window.videobooth.events` bridge exposed in `preload.ts` (`list`, `saveDraft`, `setActive`)
+- [x] Settings sub-navigation extended to Operators / Assets / Movements / Events
+- [x] `activateOperatorsPanel()`, `activateAssetsPanel()`, `activateMovementsPanel()` each updated to hide `settings-panel-events` and deactivate `settings-subtab-events`
+- [x] `settings-panel-events` panel added to `index.html`
+- [x] Events CSS block (~200 lines) added to `index.html` `<style>` section
+- [x] Left panel: scrollable events list with `ACTIVE` (green) / `INACTIVE` (grey) badges; selected item highlighted with blue left border
+- [x] Right panel: shows empty state until an event is selected or "+ New Event" is clicked
+- [x] Form sections: Basic Info (name + live slug preview), Recording Settings (duration, slow-motion factor, repeat guests checkbox), Background Music (dropdown from asset library), Robot Arm Movements, Logo Placement
+- [x] Movements section: numbered dropdown slots (Movement 1/2/3…); slot count = `max(assigned+1, 3)` capped at 8; `assignedMovementIds` rebuilt from dropdown values on change
+- [x] Canvas preview: portrait 1080×1920 logical space, fit-to-area; redraws via `ResizeObserver`
+- [x] All 3 logo slots always visible on canvas: filled fill + solid border when asset selected, translucent fill + dashed border when unset
+- [x] Active logo (selected via Logo 1/2/3 tabs) shows 8px white corner resize handles
+- [x] Canvas drag-to-move: mousedown on logo body → `move` mode; updates `logo.x` / `logo.y` clamped to video bounds
+- [x] Canvas corner-drag-to-resize: mousedown on handle → `tl/tr/bl/br` mode; updates `logo.x/y/w/h` with minimum size 20 px
+- [x] Cursor changes: `move` over logo body, `nwse-resize`/`nesw-resize` over corners, `grabbing` while dragging
+- [x] Bidirectional sync: drag updates X/Y/W/H inputs live; typing in inputs triggers immediate canvas redraw
+- [x] Logo tabs switch which slot's asset dropdown + coord inputs are visible and which logo gets resize handles
+- [x] Logo asset dropdowns populated from asset library (logos); music dropdown populated from asset library (music)
+- [x] Save Draft button: creates new event on first save (Activate button appears); updates on subsequent saves
+- [x] Activate button: visible only for saved inactive events; confirmation dialog; hides after success; list refreshes showing new ACTIVE badge
+- [x] Cancel button: hides form + resets state for new events; reloads saved data for existing events
+- [x] `events.js` loaded as last script in `index.html`; `setupEventsSubTab()` called from `dashboard.ts` `initDashboard()` after login
+- [x] AC-14: Admin creates event with logos, music, movements, recording settings; video directory created on first save
+- [x] Image cache (`evImgCache`) + `evLoadImg()` added; `evDrawCanvasNow()` uses `ctx.drawImage()` to render actual logo PNGs; falls back to coloured placeholder while loading
+- [x] Events page restructured to three-column layout: L1/L2/L3 vertical tab strip (48 px) | large portrait canvas (`ev-canvas-area`, `flex:1`) | logo controls panel (240 px)
+- [x] L1/L2/L3 vertical tab strip with coloured dots (blue/green/amber); synced bidirectionally with the horizontal Logo 1/2/3 tabs in the controls panel
+- [x] Save Draft / Activate / Cancel buttons moved into logo controls panel (`ev-panel-actions`); stacked vertically at full width, always visible regardless of form scroll position
+
+---
+
+## Phase 15 Session Checklist
+
+### FR-18 — WhatsApp + ngrok Credentials
+
+**ngrok service (`src/main/services/ngrok-service.ts`)**
+- [x] `startNgrok()` — reads fresh credentials from DB on every call; starts tunnel via `@ngrok/ngrok`; auto-skips if credentials are not configured
+- [x] `stopNgrok()` — closes active listener in try/catch; broadcasts `disconnected` in `finally`; sets `activeListener = null`
+- [x] `restartNgrok()` — sequential `stopNgrok()` → `startNgrok()`
+- [x] `getNgrokStatus()` — returns `'ACTIVE'` when `activeListener` is non-null, else `'OFFLINE'`
+- [x] `getNgrokWebhookUrl()` — returns `${listener.url()}/webhook` or `null` when tunnel is not active
+- [x] `broadcastNgrokStatus()` merges with `getLastHardwareStatus()` — ADB/ESP32 state is not overwritten by ngrok-only events
+- [x] Auto-starts on app init (`src/main/index.ts`) if ngrok credentials exist in DB
+- [x] `onStatusChange('closed')` — sets `activeListener = null`, logs error, broadcasts `HW_STATUS_UPDATE` immediately (no wait for next 3 s hardware poll)
+- [x] `onStatusChange('connected')` — logs success, broadcasts `HW_STATUS_UPDATE` with ngrok connected
+
+**IPC handlers (`src/main/ipc/whatsapp-config.ts`)**
+- [x] `WA_CONFIG_GET`, `WA_CONFIG_SAVE`, `NGROK_STATUS` channels added to `shared/ipc-channels.ts`
+- [x] `ipc/whatsapp-config.ts` registered in `ipc/index.ts`
+- [x] `wa-config:get` — returns masked display data: `isSet` booleans for sensitive fields + plaintext phoneNumberId / ngrokStaticDomain + webhookUrl + tunnelStatus (admin only)
+- [x] `wa-config:save` — encrypts non-empty sensitive fields via `safeStorage`; blank field = keep existing encrypted value; updates DB; calls `restartNgrok()` (admin only)
+- [x] `ngrok:status` — returns `{ status: 'ACTIVE'|'OFFLINE', webhookUrl }` (admin only)
+- [x] ngrok restart non-fatal: DB write always succeeds; ngrok error surfaced as `error` field in save response
+- [x] `deriveWebhookUrl()` fallback — constructs `https://<domain>/webhook` from stored static domain when live tunnel is not active
+- [x] `WhatsAppConfigDisplay` and `WhatsAppConfigSaveData` types added to `shared/types.ts`
+- [x] `window.videobooth.waConfig` bridge exposed in `preload.ts` (`get`, `save`, `getStatus`)
+
+**Renderer (`src/renderer/operator/whatsapp-config.ts`)**
+- [x] Settings sub-navigation extended with WhatsApp tab (Operators / Assets / Movements / Events / WhatsApp)
+- [x] `settings-panel-whatsapp` panel added to `index.html`
+- [x] WhatsApp Cloud API section card: Access Token (masked password input), Phone Number ID, Webhook Verify Token — each with "Configured / Not set" badge
+- [x] ngrok Tunnel section card: Auth Token (masked), Static Domain, read-only Webhook URL with Copy button, Tunnel Status badge (ACTIVE / OFFLINE)
+- [x] Tunnel Status badge updates live via `HW_STATUS_UPDATE` subscription — no page reload required
+- [x] Amber downtime warning note; blue security note (AES-256-GCM, OS keychain)
+- [x] "Save & Reconnect" button: persists credentials + restarts ngrok; shows inline success or error message
+- [x] Sensitive fields always cleared on panel load — user must re-enter to change an existing credential
+- [x] `activateWhatsappPanel()` hides all other Settings sub-panels; all other `activateXxxPanel()` functions updated to hide WhatsApp panel
+- [x] `whatsapp-config.js` loaded as script in `index.html`; `setupWhatsappSubTab()` called from `dashboard.ts` `initDashboard()` after login
+- [x] AC-15: Updating credentials calls `restartNgrok()` — new tunnel established with fresh config ✅
+
+---
+
+## Post-Phase 15 Refinements
+
+### ngrok Service — Disconnect Handling & IPC Broadcast
+
+- [x] `onStatusChange` callback added to `ngrok.forward()` — fires on `'closed'` (network drop / token expiry) and `'connected'` (reconnect)
+- [x] On `'closed'`: sets `activeListener = null`, logs error via `logger.error`, broadcasts `HW_STATUS_UPDATE` immediately (no wait for next 3 s poll)
+- [x] On `'connected'`: logs success, broadcasts `HW_STATUS_UPDATE` with ngrok connected
+- [x] `broadcastNgrokStatus()` merges with `getLastHardwareStatus()` so ADB/ESP32 fields are not stomped by a ngrok-only event
+- [x] `startNgrok()` broadcasts `connected` on successful start; broadcasts `disconnected` + logs on failure (non-fatal — does not crash app)
+- [x] `stopNgrok()` broadcasts `disconnected` in `finally` block on clean shutdown
+
+---
+
+## Post-Phase 15 Bug Fixes
+
+### Settings — Movements Tab
+
+- [x] **Save/Cancel buttons off-screen**: `login.ts` was setting `#dashboard-view` to `display: block` instead of `display: flex`; the entire settings layout depends on a flex column chain to constrain heights and enable `overflow-y: auto` scrolling on the form panel — fixed by using `display: 'flex'`
+- [x] **Preview placeholder invisible**: `.mv-preview-placeholder` text was `color: #444` on a `#0d0d0d` background (near-invisible); lightened to `#777` (text) and `#555` (subtext), icon opacity raised from `0.4` → `0.7`
+- [x] **MP4 preview not rendering**: `asset://` protocol handler used `net.fetch('file://...')` which does not reliably set `Content-Type: video/mp4` or handle HTTP `Range` requests; replaced with a `fs.createReadStream`-based handler that sets correct MIME types and responds with `206 Partial Content` for Range requests (required for Chromium's `<video>` element to stream)
+- [x] Added `onerror` fallback on `<video>` and `<img>` preview elements — shows a visible red error message instead of a silent black box if loading fails

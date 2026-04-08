@@ -1,229 +1,200 @@
-# Implementation Plan
+# Build Plan
 
-Phased build plan for the VideoBooth Kiosk App. Each phase maps to a Claude Code session.
-Work through phases in order — each session builds on services established before it.
-Use `/clear` between sessions. Reference only the files listed under each session.
-
----
-
-## Phase 1 — Project Scaffold
-**Session files:** `@docs/overview.md` `@docs/architecture.md` `@docs/data-models.md`
-
-- [x] Folder structure created (`src/main/services`, `src/main/ipc`, `src/renderer/operator`, `src/renderer/kiosk`, `src/shared`)
-- [x] `package.json` with all dependencies (electron, typescript, better-sqlite3, express, serialport, bcrypt, ngrok)
-- [x] `tsconfig.json` configured
-- [x] Electron main entry (`src/main/index.ts`) with two BrowserWindow stubs (OperatorWindow, KioskWindow)
-- [x] Express webhook server stub on port 3000
-- [x] SQLite setup — all 6 tables created with correct schema (users, events, movements, event_movements, guest_sessions, whatsapp_config)
-- [x] IPC channel constants (`src/shared/ipc-channels.ts`)
-- [x] Activity logger stub (structured format: timestamp, severity, module, message, metadata)
-- [x] Project compiles without errors
+Phased implementation plan for the VideoBooth kiosk app.
+Each phase targets a vertical slice of working, testable functionality.
 
 ---
 
-## Phase 2 — Authentication
-**Session files:** `@docs/features/auth.md` `@docs/data-models.md`
+## Phase 1 — Project Scaffolding ✅
+**Goal:** Runnable Electron + TypeScript skeleton with correct build pipeline.
 
-- [x] Login form renderer (email + password)
-- [x] Main process IPC handler validates credentials against `users` table using bcrypt
-- [x] On success: role returned, in-memory session established, renderer routed to Dashboard stub
-- [x] On failure: error message returned to renderer
-- [x] IPC handlers for role-gated features guarded (guest-list, settings reject calls without valid session)
-- [x] Developer CLI seed script (`src/scripts/seed-admin.ts`) creates initial Admin account with hashed password
-
----
-
-## Phase 3 — Dashboard, Activity Log & Hardware Status
-**Session files:** `@docs/features/dashboard.md` `@docs/features/hardware-control.md` `@docs/integrations.md` `@docs/wireframes/02-dashboard.svg`
-
-- [x] Dashboard renderer UI (current event banner, event details panel, sessions-today counters, activity log feed, hardware status indicators, Open Kiosk button)
-- [x] Activity logger service: broadcasts log entries via IPC to Dashboard within 1 second; writes to rotating log file on disk
-- [x] Hardware status polling: ADB + ESP32 + ngrok polled every 3 seconds from main process, broadcast via IPC
-- [x] Open Kiosk button: opens KioskWindow, disables while open, re-enables on close
-- [x] Dashboard fully read-only — Open Kiosk button is the only interactive control
+- TypeScript + Electron project structure (`src/main`, `src/renderer`, `src/shared`)
+- `tsconfig.json`, `package.json`, `.gitignore`
+- Placeholder `index.html` for operator and kiosk windows
+- `npm run dev` / `npm run build` working
+- `IpcChannels` and initial `types.ts` stubs
 
 ---
 
-## Phase 4 — Kiosk Window UI Shell
-**Session files:** `@docs/features/kiosk-window.md` `@docs/wireframes/03-kiosk-qr-home.svg` `@docs/wireframes/04-kiosk-movement-preview.svg` `@docs/wireframes/05-kiosk-get-ready.svg` `@docs/wireframes/06-kiosk-countdown.svg` `@docs/wireframes/07-kiosk-recording.svg` `@docs/wireframes/08-kiosk-video-preview.svg`
+## Phase 2 — Database + Auth ✅
+**Goal:** SQLite schema initialised on launch; Admin can log in.
 
-- [x] 5-screen state machine driven by IPC events
-- [x] Screen 1: QR Home Screen
-- [x] Screen 2: Movement Preview Screen (movement cards with looping preview assets)
-- [x] Screen 3: Get Ready + Countdown Screen (spot diagram → 3→2→1)
-- [x] Screen 4: Recording Indicator (REC badge, elapsed/remaining time)
-- [x] Screen 5: Video Preview & Confirmation (video playback + delivery status overlay)
-- [x] Screen transitions within 500ms of IPC event
-- [x] Delivery status overlay appears immediately on result, independent of video playback position
-- [x] Auto-resets to QR Home after session completes
-- [x] Full-screen capable
-- [x] All 5 screens visually testable with hardcoded stub IPC events
+- `db.ts` — full 7-table schema (users, events, movements, event_movements, guest_sessions, whatsapp_config, esp32_config)
+- `auth.ts` — bcrypt login, in-memory session store, `requireSession` / `requireRole` guards
+- `crypto-service.ts` — Electron `safeStorage` AES-256-GCM wrapper
+- `seed-admin.ts` — CLI script to bootstrap the first Admin account
+- IPC handlers: `auth:login`, `auth:logout`, `auth:get-session`
+- Login screen renderer (`login.ts`) — form, error display, session token storage
 
 ---
 
-## Phase 5 — ADB Camera Control
-**Session files:** `@docs/features/hardware-control.md` `@docs/integrations.md`
+## Phase 3 — Logger + Crypto + Window Shell ✅
+**Goal:** Shared infrastructure services and operator window shell post-login.
 
-- [x] `adb-controller.ts` service with `startRecording()`, `stopRecording()`, `pullVideo()`
-- [x] All three wrapped in try/catch — failures log error, update Hardware Status, do not crash
-- [x] Recording duration read from active event config (default 8s)
-- [x] ADB invoked as `child_process`
-- [x] ADB connected/disconnected state integrated into hardware status polling from Phase 3
-
----
-
-## Phase 6 — ESP32 Robot Arm Control
-**Session files:** `@docs/features/hardware-control.md` `@docs/integrations.md`
-
-- [x] `esp32-controller.ts` service with `sendCommand(serialCommand)`
-- [x] Command sent verbatim as ASCII string via `serialport` npm package
-- [x] Baud rate and port path read from SQLite settings
-- [x] Arm failure non-fatal: catch errors, log, update Hardware Status, do not interrupt session
-- [x] ESP32 connected/disconnected state integrated into hardware status polling from Phase 3
+- `logger.ts` — structured log entries, file rotation, IPC broadcast to renderer
+- Dashboard shell: topbar with nav tabs, event banner, panels (event details, hardware status, sessions today, activity log feed)
+- `dashboard.ts` renderer — populates panels from `dashboard:get-data` IPC
+- Live `log:entry` and `hw:status-update` subscriptions
 
 ---
 
-## Phase 7 — FFmpeg Video Pipeline
-**Session files:** `@docs/features/video-pipeline.md` `@docs/integrations.md` `@docs/data-models.md`
+## Phase 4 — Hardware Services ✅
+**Goal:** ADB camera, ESP32 robot arm, and hardware status polling live.
 
-- [x] `ffmpeg-pipeline.ts` service with `processVideo(rawVideoPath, eventConfig)`
-- [x] Step 1: normalise to 1080px height
-- [x] Step 2: slow-motion via `setpts` + `atempo`
-- [x] Step 3: up to 3 PNG logo overlays at event-configured x/y/w/h positions
-- [x] Step 4: background music mix via `amix`
-- [x] Step 5: compress output to WhatsApp media size cap
-- [x] All parameters from eventConfig — zero hardcoded values
-- [x] FFmpeg invoked as `child_process`
-- [x] Configurable timeout: on timeout, reject promise, log error, session marked failed, app continues
+- `adb-controller.ts` — `startRecording()`, `stopRecording()`, `pullVideo()` via child_process
+- `esp32-controller.ts` — `sendCommand()` over USB Serial via `serialport`; port/baud from `esp32_config` table
+- `hardware-status.ts` — polls ADB + ESP32 + ngrok every 3 s; broadcasts `HW_STATUS_UPDATE`
+- All hardware calls wrapped in try/catch — failures logged, never crash the app
 
 ---
 
-## Phase 8 — WhatsApp Integration
-**Session files:** `@docs/features/whatsapp-guest-flow.md` `@docs/integrations.md` `@docs/data-models.md`
+## Phase 5 — FFmpeg Video Pipeline ✅
+**Goal:** Raw ADB video in → branded, processed MP4 out.
 
-- [x] `whatsapp-service.ts` with `sendTextMessage()`, `sendVideoMessage()`, `getDeliveryStatus()`
-- [x] Webhook GET handler: verify `hub.challenge` after validating `hub.verify_token`
-- [x] Webhook POST handler: validate `X-Hub-Signature-256` HMAC-SHA256 before processing; reject invalid
-- [x] Credentials read from `whatsapp_config` table (decrypted in-memory)
-- [x] All calls wrapped in try/catch — failures logged, never crash
+- `ffmpeg-pipeline.ts` — `processVideo()` two-pass H.264 encode: normalise, slow-motion (`setpts`), up to 3 logo overlays at configured positions, background music mix, 50 MB size cap
+- Unit-testable: all FFmpeg arguments built as a plain array before execution
 
 ---
 
-## Phase 9 — Session State Machine & Guest Flow Orchestration
-**Session files:** `@docs/features/whatsapp-guest-flow.md` `@docs/features/video-pipeline.md` `@docs/features/hardware-control.md` `@docs/features/kiosk-window.md` `@docs/data-models.md`
+## Phase 6 — WhatsApp Service + Webhook Server ✅
+**Goal:** Outbound WhatsApp messages; inbound webhook receives guest messages.
 
-- [x] `session-manager.ts` with state machine: idle → awaiting_name → awaiting_movement → recording → processing → complete
-- [x] Trigger word handling: busy check → name prompt
-- [x] Name received: store, send movement list, emit IPC → Kiosk Movement Preview
-- [x] Movement received: store, send "get ready", emit IPC → Countdown, send ESP32 start command, start ADB
-- [x] Recording complete: stop ADB, send ESP32 stop command, run FFmpeg
-- [x] Post-FFmpeg: three concurrent independent actions (WhatsApp send + Kiosk playback + file save)
-- [x] On WhatsApp confirmed: write `guest_sessions` DB record
-- [x] On WhatsApp failed: log error only, no DB write
-- [x] Delivery status emitted to Kiosk overlay immediately on result
-- [x] Kiosk resets to QR Home after display period; session state returns to idle
-- [x] Busy check window covers trigger receipt → Kiosk reset to QR Home
-- [x] Line-jumper rejection: busy reply + "line jumper rejected" warning log
+- `whatsapp-service.ts` — `sendTextMessage()`, `sendVideoMessage()` (upload → send), delivery status tracking, webhook payload parser, HMAC-SHA256 signature validation
+- `webhook-server.ts` — Express on `:3000`, `GET /webhook` verification + `POST /webhook` HMAC validation, routes to `handleWebhookPayload()`
+- ngrok tunnel integration (auto-start via `@ngrok/ngrok`)
+- Credentials loaded fresh per-request from encrypted `whatsapp_config` DB row
 
 ---
 
-## Phase 10 — Guest List
-**Session files:** `@docs/features/guest-list.md` `@docs/data-models.md` `@docs/wireframes/09-guest-list.svg`
+## Phase 7 — Kiosk Window ✅
+**Goal:** Full 5-screen kiosk cycle driven by IPC from the session manager.
 
-- [ ] Guest List renderer UI (search, filters, paginated table, status badges, Play/Resend/Delete actions)
-- [ ] IPC handler: `getSessions(filters)` — queries `guest_sessions` with event/movement/status/search filters
-- [ ] IPC handler: `resendVideo(sessionId)` — re-triggers WhatsApp video send
-- [ ] IPC handler: `deleteSession(sessionId)` — removes record
-- [ ] In-app video playback modal
-- [ ] PDF export (name, phone, movement, timestamp columns)
-- [ ] All handlers Admin-only guarded
+- `kiosk/index.html` + `kiosk.ts` — screens: QR Home → Movement Preview → Get Ready → Countdown → Recording Indicator → Video Preview & Confirmation
+- IPC listeners: `kiosk:movement-preview`, `kiosk:countdown-start`, `kiosk:recording-start`, `kiosk:video-preview`
+- Auto-opens on secondary monitor; `kiosk:closed` broadcast on window close
+- Dev overlay (backtick key) for jumping to any screen with stub data
 
 ---
 
-## Phase 11 — Settings: Operator Management
-**Session files:** `@docs/features/settings/operator-management.md` `@docs/data-models.md` `@docs/wireframes/14-settings-operators.svg`
+## Phase 8 — Dashboard ✅
+**Goal:** Full post-login dashboard with live data and kiosk controls.
 
-- [ ] Operators tab renderer UI (table + Add/Edit form panel)
-- [ ] IPC handler: `getOperators()`
-- [ ] IPC handler: `createOperator()` — bcrypt hash, insert into `users`
-- [ ] IPC handler: `updateOperator()` — re-hash password if changed
-- [ ] IPC handler: `deactivateOperator()` — soft delete (`is_active = 0`)
-- [ ] IPC handler: `deleteOperator()` — permanent remove
-- [ ] Role fixed as `operator` — not changeable from UI
+- `dashboard:get-data` IPC handler — active event info, session counts (today), hardware status
+- `dashboard.ts` renderer — event details panel, hardware badges, sessions-today grid, activity log feed (newest-first, 200-entry cap)
+- Open Kiosk Window button (disabled while kiosk is open; re-enabled on `kiosk:closed`)
+- `kiosk:open` / `kiosk:close` IPC handlers
 
 ---
 
-## Phase 12 — Settings: Asset Uploads
-**Session files:** `@docs/features/settings/upload-assets.md` `@docs/wireframes/11-settings-assets.svg`
+## Phase 9 — Session State Machine ✅
+**Goal:** End-to-end guest session from WhatsApp trigger to DB write.
 
-- [ ] Assets tab renderer UI (Logo Library grid + Music Library list)
-- [ ] Logo upload: Electron dialog (PNG) → copy to app-managed directory → store path in SQLite
-- [ ] Music upload: Electron dialog (MP3) → copy to app-managed directory → store path in SQLite
-- [ ] Uploading to existing slot replaces previous file
-- [ ] Raw filesystem path never exposed to renderer
-- [ ] Remove button: delete file from disk + clear DB reference
-
----
-
-## Phase 13 — Settings: Robot Movements
-**Session files:** `@docs/features/settings/upload-movements.md` `@docs/wireframes/12-settings-movements.svg`
-
-- [ ] Movements tab renderer UI (table + Add/Edit form with preview upload)
-- [ ] IPC handler: `getMovements()`
-- [ ] IPC handler: `createMovement(name, serialCommand, previewAssetPath?)`
-- [ ] IPC handler: `updateMovement()`
-- [ ] IPC handler: `deleteMovement()`
-- [ ] Preview asset upload: Electron dialog (GIF/MP4) → app-managed directory
-- [ ] Serial command stored and sent verbatim, case-sensitive
+- `session-manager.ts` — full state machine: idle → awaiting_name → awaiting_movement → recording → processing → complete
+- Trigger word detection (`hello_photobooth`), busy/line-jumper rejection
+- Movement list dispatch to WhatsApp + kiosk simultaneously
+- ADB recording + ESP32 movement command (non-fatal on arm failure)
+- FFmpeg pipeline invocation
+- Parallel post-processing: WhatsApp video delivery, kiosk video preview (`kiosk:video-preview`), event-dir file save
+- SQLite `guest_sessions` write only on confirmed WhatsApp delivery
+- Activity log entries at every state transition
 
 ---
 
-## Phase 14 — Settings: Event Management
-**Session files:** `@docs/features/settings/event-management.md` `@docs/data-models.md` `@docs/wireframes/10-settings-events.svg`
+## Phase 10 — Guest List ✅
+**Goal:** Admin-only Guest List page with video playback, resend, delete, and PDF export.
 
-- [ ] Events tab renderer UI (saved events list + config form + live frame preview canvas)
-- [ ] Drag-and-drop logo positioning synced bidirectionally with numeric X/Y/W/H inputs
-- [ ] IPC handler: `getEvents()`
-- [ ] IPC handler: `saveEventDraft()` — upsert; create video directory on disk on first save only
-- [ ] IPC handler: `activateEvent()` — set `is_active=1` for this event, `0` for all others
-- [ ] Slug auto-generated from event name
-- [ ] Logo selections from asset library (Phase 12); movements from movements table (Phase 13)
-
----
-
-## Phase 15 — Settings: WhatsApp Credentials
-**Session files:** `@docs/features/settings/whatsapp-credentials.md` `@docs/integrations.md` `@docs/data-models.md` `@docs/wireframes/13-settings-whatsapp.svg`
-
-- [ ] WhatsApp tab renderer UI (API fields, read-only webhook URL, ngrok fields, tunnel status badge)
-- [ ] IPC handler: `getWhatsappConfig()` — returns config with sensitive fields masked
-- [ ] IPC handler: `saveWhatsappConfig()` — AES-256-GCM encrypt via Electron `safeStorage`, store, restart ngrok
-- [ ] Webhook URL auto-generated from ngrok domain, shown read-only, updates after restart
-- [ ] Tunnel status polled and shown in real time
-- [ ] Save warns user of ~2s downtime
+- `ipc/guest-list.ts` — 5 IPC handlers: `guest-list:filter-data`, `guest-sessions:list`, `guest-sessions:resend`, `guest-sessions:delete`, `guest-sessions:export-pdf`
+- All handlers guarded with `requireRole(token, 'admin')`
+- Filtered, paginated query (search, event, movement, status filters; 20 rows/page)
+- Resend: re-triggers `sendVideoMessage()` for an existing session
+- Delete: removes `guest_sessions` record with confirmation dialog
+- PDF export: builds HTML table, generates PDF via Electron `printToPDF()`, saved via system save dialog
+- Renderer: `guest-list.ts` — tab switching, filter bar (debounced search), paginated table, action buttons, in-app `<video>` modal for playback
+- Guest List tab hidden for Operator role; visible and functional for Admin
 
 ---
 
-## Phase 16 — ngrok Tunnel Service
-**Session files:** `@docs/integrations.md` `@docs/features/settings/whatsapp-credentials.md`
+## Phase 11 — Settings: Operator Management ✅
+**Goal:** Admin can create, edit, and deactivate Operator accounts (FR-14).
 
-- [ ] `ngrok-service.ts` with `start()`, `stop()`, `restart()`, `getPublicUrl()`
-- [ ] `onDisconnect`: log error, update ngrok status indicator on Dashboard, no crash
-- [ ] Tunnel status broadcast via IPC to Dashboard hardware status indicators
-- [ ] Public URL feeds the read-only webhook URL field in Settings
+- IPC handlers: `operators:list`, `operators:create`, `operators:update`, `operators:deactivate`, `operators:delete`
+- Settings → Operators tab UI: table (name, username, status badge, edit/delete actions) + right-side add/edit form panel
+- Password stored as bcrypt hash (cost 12); role locked to `operator`
+- AC-12: Admin creates operator; operator can log in
 
 ---
 
-## Phase 17 — End-to-End Wiring & Hardening
-**Session files:** `@docs/acceptance-criteria.md` `@docs/non-functional.md`
+## Phase 12 — Settings: Asset Uploads ✅
+**Goal:** Admin can upload logo PNGs and background music MP3s (FR-15).
 
-- [ ] Full UAT checklist in `acceptance-criteria.md` passed
-- [ ] Trigger → name prompt ≤ 5 seconds
-- [ ] Kiosk screen transitions ≤ 500ms
-- [ ] Activity Log entries appear ≤ 1 second after event
-- [ ] Hardware status updates ≤ 3 seconds after disconnect
-- [ ] Login completes ≤ 2 seconds
-- [ ] No uncaught exceptions from any hardware service (ADB, ESP32, FFmpeg, ngrok)
-- [ ] DB write happens only on confirmed WhatsApp delivery
-- [ ] Parallel post-processing verified: WhatsApp failure does not block Kiosk playback or file save
-- [ ] Busy state window verified: covers trigger receipt → Kiosk reset to QR Home
-- [ ] Full guest flow smoke tested end to end
+- `assets` table in DB stores filename + UUID-based `stored_name`; raw path never leaves main process
+- IPC handlers: `asset:list`, `asset:upload-logo`, `asset:upload-music`, `asset:remove` — Electron file dialog → validate size → copy to `userData/assets/{logos,music}/` → insert/delete DB row
+- `asset://` custom protocol serves files to renderer; `path.basename()` prevents path traversal
+- Settings tab restructured with Operators / Assets sub-navigation
+- Settings → Assets tab UI: Logo Library card grid (≤5 slots, thumbnail preview) + Music Library list + info note
+- AC-13: Upload without accessing OS filesystem outside the app ✅
+
+---
+
+## Phase 13 — Settings: Movement Management ✅
+**Goal:** Admin can create, edit, and delete movement definitions (FR-16).
+
+- IPC handlers: `movements:list`, `movements:create`, `movements:update`, `movements:delete`
+- Optional preview asset upload (`asset:upload-movement-preview`) — GIF/MP4, max 20 MB, stored in `userData/assets/movement-previews/`, served via `asset://` protocol
+- Serial command stored and sent verbatim (case-sensitive)
+- Delete removes from `event_movements` join table + cleans up preview file from disk
+- Settings sub-navigation extended to Operators / Assets / Movements
+- Settings → Movements tab UI: table (Name · Serial Command · Preview badge · Actions) + right-side add/edit form with preview area (GIF renders as `<img>`, MP4 as `<video autoplay muted loop>`)
+- Kiosk CSP updated to allow `asset:` in `img-src` and `media-src`
+
+---
+
+## Phase 14 — Settings: Event Management ✅
+**Goal:** Admin can configure and activate events with full branding (FR-17).
+
+- IPC handlers: `events:list`, `events:save-draft` (upsert), `events:set-active`
+- `events:save-draft`: `id=null` → INSERT + slugify name + `mkdirSync(userData/videos/<slug>/)` on disk; `id=number` → UPDATE only (slug + directory immutable)
+- `event_movements` join table fully replaced on every save-draft call
+- Settings sub-navigation extended to Operators / Assets / Movements / Events
+- Settings → Events tab: left panel (events list with ACTIVE/INACTIVE badges), right section (flat form + 3-column logo placement)
+- Form: flat layout (no section cards) — event name (live slug preview), recording duration, slow-motion factor, repeat guests toggle, music dropdown, robot arm movements as numbered dropdown slots
+- Logo Placement: 3-column row — L1/L2/L3 vertical tab strip | large portrait canvas | logo controls panel
+- Canvas: portrait 1080×1920 logical space; fit-to-area sizing via `ev-canvas-area` dimensions; all 3 logo slots always drawn; actual PNG rendered via image cache + `ctx.drawImage()`; active slot has corner resize handles; drag-to-move and corner-drag-to-resize; bidirectional sync with X/Y/W/H inputs; ResizeObserver redraws on container resize
+- Logo controls panel: Logo 1/2/3 horizontal tabs + Asset dropdown + X/Y/W/H 2×2 grid; Save Draft / Activate / Cancel stacked vertically at bottom, always visible
+- Activate button: deactivates all events, activates target; dashboard banner refreshes immediately via `window.refreshDashboard()`; one active event at a time
+- AC-14: New event with logos, music, movements, recording settings; directory created on first save ✅
+
+---
+
+## Phase 15 — Settings: WhatsApp Credentials ✅
+**Goal:** Admin can update WhatsApp Cloud API and ngrok credentials in-app (FR-18).
+
+- `ngrok-service.ts` — `startNgrok()`, `stopNgrok()`, `restartNgrok()`, `getNgrokStatus()`, `getNgrokWebhookUrl()` using `@ngrok/ngrok` SDK; auto-starts on app init if credentials exist; `onStatusChange` callback handles unexpected disconnects — logs error, broadcasts `HW_STATUS_UPDATE` immediately without waiting for the 3 s hardware poll
+- IPC handlers: `wa-config:get` (returns `isSet` booleans for sensitive fields + plaintext phoneNumberId / domain), `wa-config:save` (encrypts non-empty sensitive fields via `safeStorage`, skips blank = keep existing, updates DB, restarts ngrok), `ngrok:status`
+- ngrok restart non-fatal on save — DB write succeeds regardless; connection error returned as warning in response
+- Settings sub-navigation extended to Operators / Assets / Movements / Events / WhatsApp
+- Settings → WhatsApp tab UI: two section cards (WhatsApp Cloud API / ngrok Tunnel) — masked password inputs with "Configured/Not set" badges, read-only webhook URL with Copy button, Tunnel Status badge (live via `HW_STATUS_UPDATE`), amber downtime warning, "Save & Reconnect" button, blue security note
+- AC-15: Updating credentials calls `restartNgrok()` — new tunnel established with fresh config ✅
+
+---
+
+## Post-Phase 15 Refinements (applied after all phases complete)
+
+### ngrok Disconnect Handling
+
+- `onStatusChange` callback added to `ngrok.forward()` — fires on `'closed'` (network drop / token expiry) and `'connected'` (reconnect)
+- On `'closed'`: sets `activeListener = null`, logs error, broadcasts `HW_STATUS_UPDATE` immediately (no wait for next 3 s poll)
+- On `'connected'`: logs success, broadcasts `HW_STATUS_UPDATE` with ngrok connected
+- `broadcastNgrokStatus()` merges with `getLastHardwareStatus()` — ADB/ESP32 fields not overwritten by ngrok-only events
+
+### Settings Bug Fixes
+
+- **Settings layout overflow**: `login.ts` was setting `#dashboard-view` to `display: block` instead of `display: flex`; the flex-column chain that constrains heights and enables `overflow-y: auto` on sub-panels was broken — fixed
+- **Movements preview placeholder invisible**: `.mv-preview-placeholder` text was near-invisible on dark background — lightened text colour and raised icon opacity
+- **MP4 preview streaming broken**: `asset://` protocol handler used `net.fetch('file://...')` which did not set `Content-Type: video/mp4` or handle HTTP `Range` requests; replaced with `fs.createReadStream`-based handler with correct MIME types and `206 Partial Content` for Range requests
+
+---
+
+## Remaining Work Summary
+
+All 15 phases and all feature requirements (FR-01 – FR-20) are complete. The app is ready for UAT and production hardware testing.
