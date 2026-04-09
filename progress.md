@@ -494,3 +494,54 @@ Status key: ⬜ Not started · 🔄 In progress · ✅ Complete · ⚠️ Blocke
 - [x] **Preview placeholder invisible**: `.mv-preview-placeholder` text was `color: #444` on a `#0d0d0d` background (near-invisible); lightened to `#777` (text) and `#555` (subtext), icon opacity raised from `0.4` → `0.7`
 - [x] **MP4 preview not rendering**: `asset://` protocol handler used `net.fetch('file://...')` which does not reliably set `Content-Type: video/mp4` or handle HTTP `Range` requests; replaced with a `fs.createReadStream`-based handler that sets correct MIME types and responds with `206 Partial Content` for Range requests (required for Chromium's `<video>` element to stream)
 - [x] Added `onerror` fallback on `<video>` and `<img>` preview elements — shows a visible red error message instead of a silent black box if loading fails
+
+---
+
+## Post-Phase 15 Bug Fixes (Session 2) — Kiosk & Video Pipeline
+
+### Recording timing
+- [x] `COUNTDOWN_DURATION_MS` corrected from `3_000` to `6_000` in `session-manager.ts` — the kiosk runs a 3 s "Get Ready" screen then a 3 s countdown (total 6 s from `KIOSK_COUNTDOWN_START`) before recording should begin; the old value fired `KIOSK_RECORDING_START` and `startRecording()` while the kiosk was still mid-get-ready
+
+### Music loops after session reset
+- [x] `transitionTo()` in `kiosk.ts` now pauses the `<video id="preview-video">` element, removes its `src`, and calls `.load()` to flush the media pipeline whenever leaving the `video-preview` screen — previously the hidden element continued to loop audio after the kiosk reset to QR Home
+
+### Video preview blank / stuck
+- [x] `processedVideoPath` (a raw fs path, e.g. `/home/.../file.mp4`) was passed directly to the kiosk renderer via IPC; Electron's Chromium renderer cannot load arbitrary fs paths as media sources — converted to a `file://` URL using `pathToFileURL()` from Node's `url` module before emitting to kiosk
+- [x] `import { pathToFileURL } from 'url'` added to `session-manager.ts`
+
+### Delivery badge pending state invisible
+- [x] Added missing `.delivery-badge.pending` CSS rules (background, border, title colour, sub colour) to `kiosk/index.html` — the `pending` state was setting the class but had no matching styles, making the badge invisible
+
+---
+
+## Post-Phase 15 Bug Fixes (Session 3) — WhatsApp Delivery File Too Large
+
+### FFmpeg output exceeded WhatsApp 16 MB cap
+- [x] `TARGET_SIZE_BYTES` lowered from 95% to 88% of `WHATSAPP_MAX_BYTES` in `ffmpeg-pipeline.ts` — two-pass libx264 + MP4 container overhead (moov atom, index tables) overshoots the average-bitrate target by 3–8%, and short clips (< 15 s) overshoot more; 88% leaves ~1.9 MB headroom on a 16 MB budget
+
+### Maxrate too loose — encoder burst exceeded budget
+- [x] `-maxrate` changed from `1.5 × videoBitrateK` to `1.1 × videoBitrateK` in pass 2 — the loose 1.5× maxrate allowed the encoder to burst well above the average target on logo-composited sections (static detail is expensive for H.264), inflating the file beyond the cap
+- [x] `-bufsize` changed from `2 × videoBitrateK` to `1 × videoBitrateK` (one second of bits at the average rate) — tighter buffer enforces more consistent bitrate distribution
+
+### Music track extended output past video end
+- [x] Added `-shortest` to pass 2 FFmpeg args — music is mapped directly from the input file (`${musicInputIdx}:a`) without a filter chain; without `-shortest`, FFmpeg extends the output to the music file's full duration rather than stopping when the video stream ends
+
+---
+
+## Post-Phase 15 Bug Fixes (Session 4) — Camera Timing, Page Flow, Aspect Ratio, Logo Placement, WA Retry
+
+### Camera recording starts too late (ADB)
+- [x] `startRecording()` in `adb-controller.ts` split into two exports: `openCameraForRecording()` (wake screen via `KEYCODE_WAKEUP`, touch ref file, `am start VIDEO_CAPTURE`, wait 1500 ms for camera UI to stabilise) and `startRecording()` (now just presses `KEYCODE_CAMERA` 27 — caller must have already called `openCameraForRecording()`)
+- [x] `session-manager.ts` updated: `COUNTDOWN_DURATION_MS = 5_000` replaced with `COUNTDOWN_TOTAL_MS = 6_000` (3 s Get Ready + 3 s 3..2..1..) and `CAMERA_OPEN_MS = 1_500`; sequence is now `sleep(4500)` → `openCameraForRecording()` → emit `KIOSK_RECORDING_START` → `startRecording()` — camera fires exactly at countdown = 0
+
+### Kiosk page-flow bounce (sending → QR home → success → QR home)
+- [x] `showVideoPreview()` in `kiosk.ts` now conditionally starts the auto-reset timer: when `deliveryStatus === 'pending'` the reset box is hidden (`display: none`) and no `resetInterval` is started; when status is `'success'` or `'error'` (delivery finalised) the reset box is shown and the 8 s countdown begins — prevents the kiosk navigating to QR Home before the delivery confirmation arrives
+
+### Output video aspect ratio non-standard (76:135 instead of 9:16)
+- [x] FFmpeg `scale` filter in `ffmpeg-pipeline.ts` changed from `[0:v]scale=-2:1080[v_norm]` (produced 608×1080 — GCD-reduces to 76:135, not exactly 9:16) to `[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2[v_norm]` — output is always exactly 1080×1920 (9:16 portrait); non-9:16 sources get black-bar padding instead of distortion
+
+### Logo placement in settings canvas does not match rendered video
+- [x] Logo x/y/w/h coordinates are stored in 1080×1920 space (the settings canvas uses `EV_VIDEO_W = 1080`, `EV_VIDEO_H = 1920`); the old 608×1080 FFmpeg output applied those coordinates to a different pixel space, making logos appear in the wrong position and at the wrong scale; the 1080×1920 output fix resolves the mismatch — canvas coordinates now map 1:1 to the output frame
+
+### `sendTextMessage` drops messages on transient network errors
+- [x] `sendTextMessage()` in `whatsapp-service.ts` now retries up to 3 times (delays: 1 s, 2 s) on network-level errors (`fetch failed`, `ECONNRESET`, etc.); HTTP 4xx/5xx responses from Meta are not retried (bad request — retry would not help); a `[WARNING]` is logged on each retry attempt

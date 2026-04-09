@@ -187,5 +187,10 @@ contextBridge.exposeInMainWorld('videobooth', {
       ipcRenderer.on(IpcChannels.KIOSK_VIDEO_PREVIEW,
         (_event, payload: KioskVideoPreviewPayload) => cb(payload));
     },
+
+    onScreenChange: (cb: (payload: { screen: string }) => void): void => {
+      ipcRenderer.on(IpcChannels.KIOSK_SCREEN_CHANGE,
+        (_event, payload: { screen: string }) => cb(payload));
+    },
   },
 });

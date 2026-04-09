@@ -5,7 +5,6 @@
  * Logs a transition to Activity Log whenever a device disconnects.
  */
 import { execFile } from 'child_process';
-import * as http from 'http';
 import { BrowserWindow } from 'electron';
 import { SerialPort } from 'serialport';
 import type { HardwareStatus, HardwareStatusUpdate } from '../../shared/types';
@@ -15,10 +14,14 @@ import { getConfiguredPortPath } from './esp32-controller';
 
 const MODULE = 'Hardware';
 const POLL_INTERVAL_MS = 3000;
-const ADB_TIMEOUT_MS = 2500;
-const NGROK_TIMEOUT_MS = 1500;
+const ADB_TIMEOUT_MS = 5000;
+// ADB is polled less frequently than ESP32/ngrok to avoid triggering USB
+// re-enumeration on Linux.  Every 5th cycle = ~15 s.
+const ADB_POLL_EVERY_N = 5;
 
 let pollTimer: ReturnType<typeof setInterval> | null = null;
+let pollCount = 0;
+let lastAdbStatus: HardwareStatus = 'disconnected';
 let lastStatus: HardwareStatusUpdate = {
   adb: 'disconnected',
   esp32: 'disconnected',
@@ -74,21 +77,13 @@ function checkEsp32(): Promise<HardwareStatus> {
     .catch(() => 'disconnected' as HardwareStatus);
 }
 
-function checkNgrok(): Promise<HardwareStatus> {
-  return new Promise((resolve) => {
-    const req = http.get(
-      { hostname: '127.0.0.1', port: 4040, path: '/api/tunnels', timeout: NGROK_TIMEOUT_MS },
-      (res) => {
-        resolve(res.statusCode === 200 ? 'connected' : 'disconnected');
-        res.resume(); // drain to free socket
-      },
-    );
-    req.on('error', () => resolve('disconnected'));
-    req.on('timeout', () => {
-      req.destroy();
-      resolve('disconnected');
-    });
-  });
+/**
+ * Called by ngrok-service whenever the tunnel connects or disconnects.
+ * Updates lastStatus and immediately broadcasts to all windows.
+ */
+export function setNgrokStatus(status: HardwareStatus): void {
+  lastStatus = { ...lastStatus, ngrok: status };
+  broadcast(lastStatus);
 }
 
 // ---------------------------------------------------------------------------
@@ -105,8 +100,14 @@ function broadcast(update: HardwareStatusUpdate): void {
 
 async function poll(): Promise<void> {
   try {
-    const [adb, esp32, ngrok] = await Promise.all([checkAdb(), checkEsp32(), checkNgrok()]);
-    const next: HardwareStatusUpdate = { adb, esp32, ngrok };
+    pollCount++;
+    const checkAdbThisCycle = pollCount % ADB_POLL_EVERY_N === 1;
+    const [adb, esp32] = await Promise.all([
+      checkAdbThisCycle ? checkAdb() : Promise.resolve(lastAdbStatus),
+      checkEsp32(),
+    ]);
+    if (checkAdbThisCycle) lastAdbStatus = adb;
+    const next: HardwareStatusUpdate = { adb, esp32, ngrok: lastStatus.ngrok };
 
     // Log each transition away from connected state (AC-16 / FR-20 requirement)
     if (lastStatus.adb === 'connected' && adb !== 'connected') {
@@ -115,9 +116,6 @@ async function poll(): Promise<void> {
     if (lastStatus.esp32 === 'connected' && esp32 !== 'connected') {
       logger.error(MODULE, 'ESP32 Robot Arm disconnected');
     }
-    if (lastStatus.ngrok === 'connected' && ngrok !== 'connected') {
-      logger.error(MODULE, 'ngrok / WhatsApp tunnel disconnected');
-    }
 
     // Log each transition back to connected state
     if (lastStatus.adb !== 'connected' && adb === 'connected') {
@@ -125,9 +123,6 @@ async function poll(): Promise<void> {
     }
     if (lastStatus.esp32 !== 'connected' && esp32 === 'connected') {
       logger.success(MODULE, 'ESP32 Robot Arm reconnected');
-    }
-    if (lastStatus.ngrok !== 'connected' && ngrok === 'connected') {
-      logger.success(MODULE, 'ngrok / WhatsApp tunnel reconnected');
     }
 
     lastStatus = next;

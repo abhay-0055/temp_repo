@@ -652,6 +652,11 @@
       border-color: #16a34a;
     }
 
+    .delivery-badge.pending {
+      background: #0c1a2e;
+      border-color: #0369a1;
+    }
+
     .delivery-badge.error {
       background: #2a1010;
       border-color: #b91c1c;
@@ -662,15 +667,17 @@
       font-weight: 700;
     }
 
-    .delivery-badge.success .delivery-title { color: #86efac; }
-    .delivery-badge.error   .delivery-title { color: #fca5a5; }
+    .delivery-badge.success  .delivery-title { color: #86efac; }
+    .delivery-badge.pending  .delivery-title { color: #7dd3fc; }
+    .delivery-badge.error    .delivery-title { color: #fca5a5; }
 
     .delivery-sub {
       font-size: clamp(12px, 1.3vw, 15px);
     }
 
-    .delivery-badge.success .delivery-sub { color: #bbf7d0; }
-    .delivery-badge.error   .delivery-sub { color: #fecaca; }
+    .delivery-badge.success  .delivery-sub { color: #bbf7d0; }
+    .delivery-badge.pending  .delivery-sub { color: #bae6fd; }
+    .delivery-badge.error    .delivery-sub { color: #fecaca; }
 
     /* Auto-reset countdown box */
     .vp-reset-box {

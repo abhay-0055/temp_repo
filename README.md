@@ -2,7 +2,7 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 15 complete + bug fixes:** All 15 phases and all feature requirements are complete. The Settings tab has Operators, Assets, Movements, Events, and WhatsApp sub-tabs. Post-launch fixes applied: Settings layout now scrolls correctly (form panels no longer overflow the window); the Movements preview area shows its placeholder text and correctly streams MP4 previews via an `fs.createReadStream`-based `asset://` protocol handler with proper `Range` request support.
+> **Current state — Phase 15 complete + post-launch fixes (4 sessions):** All 15 phases and all feature requirements are implemented and running end-to-end. Fixes include: Settings layout scroll, Movement preview streaming, kiosk recording timing, video preview `file://` URL, music loop-after-reset, delivery badge pending state, FFmpeg file-size overshoot, camera launch timing (open camera during countdown, press shutter at exactly countdown=0), kiosk page-flow bounce on pending delivery, FFmpeg output standardised to 1080×1920 (9:16) matching the settings canvas, logo placement mismatch resolved, and `sendTextMessage` transient-network retry (3 attempts). See `progress.md` for the full fix log.
 
 ## Prerequisites
 
@@ -115,9 +115,9 @@ src/
       db.ts               — SQLite init, full 8-table schema (incl. assets, esp32_config)
       logger.ts           — structured logger (file rotation + IPC broadcast to all windows)
       hardware-status.ts  — ADB / ESP32 / ngrok polling every 3 s; broadcasts HW_STATUS_UPDATE
-      adb-controller.ts   — FR-05: startRecording(), stopRecording(), pullVideo() via child_process
+      adb-controller.ts   — FR-05: openCameraForRecording() (wake+launch+stabilise), startRecording() (shutter press), stopRecording(), pullVideo() via child_process
       esp32-controller.ts — FR-06: sendCommand() over USB Serial (serialport); port/baud from esp32_config table
-      ffmpeg-pipeline.ts  — FR-07: processVideo() two-pass H.264 encode (normalise, slow-mo, logos, music, size cap)
+      ffmpeg-pipeline.ts  — FR-07: processVideo() two-pass H.264 encode (normalise to 1080×1920 9:16, slow-mo, logos, music, 16 MB cap)
       crypto-service.ts   — Electron safeStorage encrypt/decrypt wrapper (base64 ↔ OS keychain)
       whatsapp-service.ts — FR-02: sendTextMessage(), sendVideoMessage(), getDeliveryStatus(), webhook payload handler
       webhook-server.ts   — Express on :3000, GET /webhook verification + POST /webhook HMAC-SHA256 validation

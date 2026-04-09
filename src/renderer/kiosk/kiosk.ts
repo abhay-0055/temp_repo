@@ -34,7 +34,7 @@ interface RecordingStartPayload {
 interface VideoPreviewPayload {
   videoPath: string;
   guestName: string;
-  deliveryStatus: 'success' | 'error';
+  deliveryStatus: 'pending' | 'success' | 'error';
   errorMessage?: string;
 }
 
@@ -98,6 +98,18 @@ function formatTime(totalS: number): string {
 
 function transitionTo(screen: KioskScreen): void {
   clearAllTimers();
+
+  // Stop the preview video whenever we leave the video-preview screen.
+  // Without this the hidden <video loop> element keeps playing audio.
+  if (screen !== 'video-preview') {
+    const videoEl = document.getElementById('preview-video') as HTMLVideoElement | null;
+    if (videoEl) {
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      videoEl.load(); // flush the media pipeline
+    }
+  }
+
   document.querySelectorAll<HTMLElement>('.screen').forEach((s) => {
     s.classList.remove('active');
   });
@@ -135,7 +147,7 @@ function renderMovementCards(movements: MovementStub[]): void {
       `<div class="card-badge" style="background:${accent}"><span>${i + 1}</span></div>` +
       `<div class="card-preview">` +
         (m.previewAssetPath
-          ? `<img src="${kioskEscapeAttr(m.previewAssetPath)}" alt="${kioskEscapeHtml(m.name)} preview" loop />`
+          ? `<video src="${kioskEscapeAttr(m.previewAssetPath)}" autoplay loop muted playsinline></video>`
           : `<div class="preview-placeholder"><span style="color:${accent};font-size:2rem;">▶</span><p>loop preview</p></div>`) +
       `</div>` +
       `<div class="card-info">` +
@@ -273,6 +285,11 @@ function showVideoPreview(data: VideoPreviewPayload): void {
       deliveryEl.innerHTML =
         `<span class="delivery-title">Delivered</span>` +
         `<span class="delivery-sub">WhatsApp sent successfully to ${kioskEscapeHtml(data.guestName)}</span>`;
+    } else if (data.deliveryStatus === 'pending') {
+      deliveryEl.className = 'delivery-badge pending';
+      deliveryEl.innerHTML =
+        `<span class="delivery-title">Sending…</span>` +
+        `<span class="delivery-sub">WhatsApp delivery in progress</span>`;
     } else {
       deliveryEl.className = 'delivery-badge error';
       deliveryEl.innerHTML =
@@ -281,10 +298,25 @@ function showVideoPreview(data: VideoPreviewPayload): void {
     }
   }
 
-  // Auto-reset countdown
+  transitionTo('video-preview');
+
+  // Show or hide the auto-reset box depending on whether delivery is final.
+  // When still pending we don't know how long delivery will take, so we must
+  // not start the countdown — it would navigate away before "success" arrives.
+  const resetBox = document.querySelector('.vp-reset-box') as HTMLElement | null;
+
+  if (data.deliveryStatus === 'pending') {
+    if (resetBox) resetBox.style.display = 'none';
+    // resetInterval stays null — the next KIOSK_VIDEO_PREVIEW (success/error)
+    // will call showVideoPreview() again, clearing any old state and starting
+    // the countdown at that point.
+    return;
+  }
+
+  // Delivery is finalised (success or error) — show the reset countdown.
+  if (resetBox) resetBox.style.display = '';
   resetSecondsLeft = 8;
   updateResetCountdown(resetSecondsLeft);
-  transitionTo('video-preview');
 
   resetInterval = setInterval(() => {
     resetSecondsLeft--;
@@ -320,6 +352,10 @@ function setupIpcListeners(): void {
 
   api.onVideoPreview((payload: VideoPreviewPayload) => {
     showVideoPreview(payload);
+  });
+
+  api.onScreenChange((payload: { screen: string }) => {
+    if (payload.screen === 'qr-home') showQrHome();
   });
 }
 

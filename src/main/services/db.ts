@@ -120,6 +120,7 @@ export function initDb(): Database.Database {
   const dbPath = path.join(app.getPath('userData'), 'videobooth.db');
   db = new Database(dbPath);
   db.exec(SCHEMA);
+
   return db;
 }
 

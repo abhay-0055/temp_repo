@@ -12,6 +12,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { pathToFileURL } from 'url';
 import { app } from 'electron';
 import { getDb } from './db';
 import { logger } from './logger';
@@ -22,7 +23,7 @@ import {
   registerDeliveryStatusHandler,
   type InboundMessage,
 } from './whatsapp-service';
-import { startRecording, stopRecording, pullVideo, REMOTE_VIDEO_PATH } from './adb-controller';
+import { openCameraForRecording, startRecording, stopRecording, pullVideo, getLastRecordedRemotePath } from './adb-controller';
 import { sendCommand } from './esp32-controller';
 import { processVideo } from './ffmpeg-pipeline';
 import { getKioskWindow } from '../windows';
@@ -40,10 +41,17 @@ const MODULE = 'SessionManager';
 const TRIGGER_WORD = 'hello_photobooth';
 
 /**
- * How long the kiosk countdown runs before ADB recording starts (ms).
- * Matches the "3→2→1" countdown shown on the kiosk Get Ready screen.
+ * Total kiosk countdown duration (ms): 3 s "Get Ready" + 3 s 3..2..1.. = 6 s.
+ * We open the camera app CAMERA_OPEN_MS before this completes so it is ready
+ * exactly when the countdown reaches 0.
  */
-const COUNTDOWN_DURATION_MS = 3_000;
+const COUNTDOWN_TOTAL_MS = 6_000;
+
+/**
+ * Time (ms) for the camera app to open and stabilise after am-start.
+ * openCameraForRecording() waits this long internally.
+ */
+const CAMERA_OPEN_MS = 1_500;
 
 /**
  * How long the kiosk Video Preview screen is shown before auto-resetting (ms).
@@ -369,17 +377,20 @@ async function handleMovementSelection(input: string): Promise<void> {
   // ESP32: start arm movement command
   await sendCommand(chosen.serialCommand);
 
-  // Wait for the 3-second kiosk countdown before starting the camera
-  await sleep(COUNTDOWN_DURATION_MS);
+  // Open the camera app while the countdown is still running.
+  // Sleep until CAMERA_OPEN_MS before countdown=0, then open the camera so it
+  // is fully ready by the time the countdown reaches 0.
+  await sleep(COUNTDOWN_TOTAL_MS - CAMERA_OPEN_MS);
+  await openCameraForRecording(); // wakes screen + launches camera + 1.5 s stabilise
 
-  // Kiosk: Recording Indicator screen
+  // Countdown has now reached 0.  Show the recording indicator and press the
+  // shutter in the same tick so camera starts exactly at countdown=0.
   const event = getActiveEvent();
   const recordingDurationS = event?.recordingDurationS ?? 8;
   const recordingPayload: KioskRecordingStartPayload = { durationS: recordingDurationS };
   emitToKiosk(IpcChannels.KIOSK_RECORDING_START, recordingPayload);
 
-  // Start ADB recording — spawns screenrecord; returns immediately
-  await startRecording();
+  await startRecording(); // presses KEYCODE_CAMERA — camera app must already be open
   logger.info(MODULE, 'ADB recording started');
 
   // Hold for the recording duration
@@ -419,7 +430,14 @@ async function runPostRecording(event: Event | null): Promise<void> {
   const rawVideoPath = path.join(videoDir, `${Date.now()}_${safePhone}_raw.mp4`);
   session.rawVideoPath = rawVideoPath;
 
-  await pullVideo(REMOTE_VIDEO_PATH, rawVideoPath);
+  const remoteVideoPath = getLastRecordedRemotePath();
+  if (!remoteVideoPath) {
+    logger.error(MODULE, 'No remote video path recorded — camera may not have saved a file');
+    await resetSession();
+    return;
+  }
+
+  await pullVideo(remoteVideoPath, rawVideoPath);
 
   if (!fs.existsSync(rawVideoPath)) {
     logger.error(MODULE, 'Raw video not found after pull — session failed', { rawVideoPath });
@@ -445,9 +463,12 @@ async function runPostRecording(event: Event | null): Promise<void> {
     return;
   }
 
+  // Convert to a file:// URL so the Electron renderer can load it as a media source.
+  const videoFileUrl = pathToFileURL(processedVideoPath).href;
+
   // Kiosk: Video Preview screen — show video immediately with pending status
   const pendingKioskPayload: KioskVideoPreviewPayload = {
-    videoPath: processedVideoPath,
+    videoPath: videoFileUrl,
     guestName,
     deliveryStatus: 'pending',
   };
@@ -480,7 +501,7 @@ async function runPostRecording(event: Event | null): Promise<void> {
 
   // Emit delivery status to kiosk overlay immediately on result (FR-10)
   const finalKioskPayload: KioskVideoPreviewPayload = {
-    videoPath: processedVideoPath,
+    videoPath: videoFileUrl,
     guestName,
     deliveryStatus: deliveryConfirmed ? 'success' : 'error',
     ...(!deliveryConfirmed && { errorMessage: 'WhatsApp delivery failed' }),

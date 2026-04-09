@@ -41,7 +41,7 @@ Each phase targets a vertical slice of working, testable functionality.
 ## Phase 4 — Hardware Services ✅
 **Goal:** ADB camera, ESP32 robot arm, and hardware status polling live.
 
-- `adb-controller.ts` — `startRecording()`, `stopRecording()`, `pullVideo()` via child_process
+- `adb-controller.ts` — `openCameraForRecording()` (wake + launch + stabilise), `startRecording()` (press shutter), `stopRecording()`, `pullVideo()` via child_process
 - `esp32-controller.ts` — `sendCommand()` over USB Serial via `serialport`; port/baud from `esp32_config` table
 - `hardware-status.ts` — polls ADB + ESP32 + ngrok every 3 s; broadcasts `HW_STATUS_UPDATE`
 - All hardware calls wrapped in try/catch — failures logged, never crash the app
@@ -51,7 +51,7 @@ Each phase targets a vertical slice of working, testable functionality.
 ## Phase 5 — FFmpeg Video Pipeline ✅
 **Goal:** Raw ADB video in → branded, processed MP4 out.
 
-- `ffmpeg-pipeline.ts` — `processVideo()` two-pass H.264 encode: normalise, slow-motion (`setpts`), up to 3 logo overlays at configured positions, background music mix, 50 MB size cap
+- `ffmpeg-pipeline.ts` — `processVideo()` two-pass H.264 encode: normalise to 1080×1920 (portrait 9:16, matching the settings canvas coordinate space), slow-motion (`setpts`), up to 3 logo overlays at configured positions, background music mix, 16 MB WhatsApp size cap
 - Unit-testable: all FFmpeg arguments built as a plain array before execution
 
 ---
@@ -195,6 +195,30 @@ Each phase targets a vertical slice of working, testable functionality.
 
 ---
 
+### Kiosk & Video Pipeline Bug Fixes (Session 2)
+
+- **Recording timing**: `COUNTDOWN_DURATION_MS` corrected to `6_000` ms (was `3_000`) — kiosk Get Ready (3 s) + countdown 3→2→1 (3 s) = 6 s total before recording starts
+- **Music loop after reset**: `transitionTo()` now pauses + clears the `<video>` element when leaving the `video-preview` screen; the hidden element was looping audio indefinitely
+- **Video preview blank**: `processedVideoPath` converted to a `file://` URL via `pathToFileURL()` before emitting to the kiosk renderer; Chromium cannot load raw fs paths as media sources
+- **Delivery badge pending state**: Added missing `.delivery-badge.pending` CSS rules to `kiosk/index.html`
+
+### WhatsApp Delivery File-Size Fix (Session 3)
+
+- **Target size**: Lowered `TARGET_SIZE_BYTES` from 95% to 88% of the 16 MB cap — encoder + MP4 container overhead overshoots by 3–8% on short clips; 88% leaves ~1.9 MB headroom
+- **Maxrate**: Tightened from `1.5 ×` to `1.1 ×` target bitrate to prevent burst encoding from blowing the file-size budget on logo-composited sections
+- **bufsize**: Reduced from `2 ×` to `1 ×` target bitrate (one second of bits) for tighter rate distribution
+- **Missing `-shortest`**: Added to pass 2 — without it, a long music file extended the output to the music track's full duration
+
+### Bug Fixes & Refinements (Session 4)
+
+- **Camera opens too late**: Split `startRecording()` into `openCameraForRecording()` (wake screen + touch ref file + `am start` + 1.5 s stabilise) and `startRecording()` (just `KEYCODE_CAMERA` press). Session manager now sleeps `6000 − 1500 = 4500 ms` after `KIOSK_COUNTDOWN_START`, calls `openCameraForRecording()`, then emits `KIOSK_RECORDING_START` and calls `startRecording()` — camera fires exactly at countdown = 0.
+- **Kiosk page-flow bounce** (`sending → QR home → success → QR home`): Kiosk's 8 s auto-reset timer now only starts once delivery is finalised (`success` or `error`). When status is `pending` the reset box is hidden and no timer runs — kiosk waits for the follow-up `KIOSK_VIDEO_PREVIEW` event.
+- **Video aspect ratio non-standard**: FFmpeg `scale` filter changed from `scale=-2:1080` (608×1080 / 76:135 after GCD reduction) to `scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2` — output is always exactly 1080×1920 (9:16 portrait), matching the settings canvas coordinate space.
+- **Logo placement mismatch**: Logo x/y/w/h coordinates are stored in 1080×1920 space (the settings canvas). The old 608×1080 FFmpeg output caused logos to be misaligned and over-scaled. The 1080×1920 output fix resolves this — canvas coordinates now map 1:1 to the rendered video frame.
+- **`sendTextMessage` transient network failures**: Added up to 3 attempts with 1 s × attempt back-off for network-level errors (`fetch failed`, `ECONNRESET`, etc.). HTTP 4xx/5xx responses from Meta are not retried.
+
+---
+
 ## Remaining Work Summary
 
-All 15 phases and all feature requirements (FR-01 – FR-20) are complete. The app is ready for UAT and production hardware testing.
+All 15 phases and all feature requirements (FR-01 – FR-20) are complete. Post-launch bug fixes have been applied across four sessions. The app is ready for UAT and production hardware testing.

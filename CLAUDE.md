@@ -14,6 +14,7 @@ Robot arm-powered cinematic video booth. Guests interact via WhatsApp; operators
 ## Housekeeping
 - **`.gitignore`:** Every time a new file type or directory is introduced (build outputs, uploaded assets, runtime data, tool caches, etc.), add it to `.gitignore` if it should not be committed.
 - **`README.md`:** Keep it current with what actually runs right now. After each phase, update the "Current state" note, prerequisites, and run instructions to reflect what a developer can actually do at that point.
+- **`memory/MEMORY.md`** Keep an eye out on this file. It has important reminders.
 
 ## Key Conventions
 - Language: TypeScript throughout — no plain JS files

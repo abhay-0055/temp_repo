@@ -1,11 +1,11 @@
 ---
-name: WhatsApp HMAC signing key — pending fix in FR-18
-description: webhook_verify_token is currently used as the X-Hub-Signature-256 HMAC key instead of the proper App Secret; fix when FR-18 adds app_secret_enc column
+name: WhatsApp webhook signature — no HMAC validation
+description: Webhook signature validation is intentionally skipped; App Secret is not stored. Security relies on HTTPS + registered webhook URL.
 type: project
 ---
 
-`validateWebhookSignature` in `src/main/services/whatsapp-service.ts` uses `webhookVerifyToken` as the HMAC-SHA256 signing key for `X-Hub-Signature-256` validation.
+`validateWebhookSignature` in `src/main/services/whatsapp-service.ts` always returns `true`.
 
-**Why:** The `whatsapp_config` DB table has no `app_secret_enc` column yet, so the actual Meta App Secret cannot be stored or retrieved. `webhook_verify_token` is used as a temporary stand-in.
+**Why:** The Meta App Secret is required for HMAC-SHA256 validation of `X-Hub-Signature-256`, but the operator cannot enter it into the app. Security relies on HTTPS and the webhook URL being registered exclusively with Meta.
 
-**How to apply:** When implementing FR-18 (Settings → WhatsApp Credentials), add an `app_secret_enc` column to the `whatsapp_config` table and update `loadConfig()` + `validateWebhookSignature()` in `whatsapp-service.ts` to use the decrypted App Secret as the HMAC key instead.
+**How to apply:** Do not add App Secret storage or HMAC validation unless the user explicitly asks for it. The three credentials in use are: Access Token, Phone Number ID, Webhook Verify Token.

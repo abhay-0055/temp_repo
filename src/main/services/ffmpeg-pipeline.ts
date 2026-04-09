@@ -20,6 +20,7 @@ import { spawn } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { app } from 'electron';
 import { logger } from './logger';
 import type { Event } from '../../shared/types';
 
@@ -29,8 +30,12 @@ const FFPROBE_CMD = 'ffprobe';
 
 /** WhatsApp video file size limit enforced by Meta. */
 const WHATSAPP_MAX_BYTES = 16 * 1024 * 1024;
-/** Target 95% of the cap to leave headroom for container overhead. */
-const TARGET_SIZE_BYTES = Math.floor(WHATSAPP_MAX_BYTES * 0.95);
+/**
+ * Target 88% of the cap.  Two-pass libx264 + MP4 container overhead typically
+ * overshoots the average-bitrate target by 3–8%, and very short clips (< 15 s)
+ * overshoot more.  88% leaves ~1.9 MB of headroom on a 16 MB budget.
+ */
+const TARGET_SIZE_BYTES = Math.floor(WHATSAPP_MAX_BYTES * 0.88);
 /** Audio bitrate reserved when computing video target bitrate (bps). */
 const AUDIO_BITRATE_BPS = 128_000;
 /** Minimum acceptable video bitrate to avoid unusable quality (bps). */
@@ -81,18 +86,30 @@ interface FilterGraph {
   filterComplex: string;
   /** Output stream label for the final video to -map. */
   videoOutLabel: string;
-  /** Output stream label for the final audio to -map. */
-  audioOutLabel: string;
+  /**
+   * Output label for the final audio stream.
+   * - string ending in ':a' → direct input specifier, map without brackets
+   * - other string → filter output label, map with brackets [label]
+   * - null → no audio (omit audio map and use -an in pass 2)
+   */
+  audioOutLabel: string | null;
   /** Additional input file paths (logos + music), in index order. */
   extraInputs: string[];
 }
 
 /**
- * Build the complete FFmpeg filter_complex string and associated metadata.
+ * Build the FFmpeg filter_complex string and associated metadata.
+ *
+ * @param event          Active event configuration.
+ * @param hasSourceAudio True if the raw video file has an audio stream.
+ *                       screenrecord often produces video-only files.
+ * @param includeAudio   False for pass 1 (audio discarded by -an anyway) so
+ *                       we never reference a missing [0:a] stream.
+ *
  * Input 0 is always the raw video. Logos and music are assigned sequential
  * indices starting at 1.
  */
-function buildFilterGraph(event: Event): FilterGraph {
+function buildFilterGraph(event: Event, hasSourceAudio: boolean, includeAudio: boolean): FilterGraph {
   const parts: string[] = [];
   const extraInputs: string[] = [];
   let nextInputIdx = 1;
@@ -112,20 +129,33 @@ function buildFilterGraph(event: Event): FilterGraph {
   const logoInputIndices: number[] = logos.map(() => nextInputIdx++);
   const musicInputIdx: number | null = event.musicPath !== null ? nextInputIdx++ : null;
 
-  logos.forEach((l) => extraInputs.push(l.path));
-  if (event.musicPath !== null) extraInputs.push(event.musicPath);
+  logos.forEach((l) => extraInputs.push(resolveAssetPath(l.path)));
+  if (event.musicPath !== null) extraInputs.push(resolveAssetPath(event.musicPath));
 
   // ── Video chain ──────────────────────────────────────────────────────────
 
-  // 1. Normalise to 1080 px height; -2 keeps width divisible by 2.
-  parts.push(`[0:v]scale=-2:1080[v_norm]`);
+  // 1. Normalise to 1080×1920 portrait (9:16) — the same coordinate space
+  //    used by the settings canvas logo-placement editor.  Using explicit
+  //    dimensions ensures logo x/y/w/h values from the DB map 1:1 to the
+  //    output frame.  force_original_aspect_ratio + pad prevents distortion
+  //    for source videos that are not exactly 9:16 (adds black bars instead).
+  parts.push(
+    `[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,` +
+    `pad=1080:1920:(ow-iw)/2:(oh-ih)/2[v_norm]`,
+  );
 
   // 2. Slow motion: multiply PTS by 1/factor (e.g. factor=0.5 → PTS*2 = half speed).
   const ptsFactor = (1.0 / event.slowMotionFactor).toFixed(6);
   parts.push(`[v_norm]setpts=${ptsFactor}*PTS[v_slow]`);
 
+  // 2b. Normalise to a constant 30 fps.
+  // screenrecord outputs a 90 000/s time base with variable timestamps; without
+  // this step the MB-tree stats written in pass 1 have a different frame count
+  // than pass 2 expects, causing "Incomplete MB-tree stats file" and a failed encode.
+  parts.push(`[v_slow]fps=30[v_fps]`);
+
   // 3. Logo overlays: scale each PNG to configured dimensions, then overlay.
-  let currentVideoLabel = 'v_slow';
+  let currentVideoLabel = 'v_fps';
   logos.forEach((logo, i) => {
     const scaledLabel = `ls${i + 1}`;
     const overlaidLabel = `v_logo${i + 1}`;
@@ -135,18 +165,30 @@ function buildFilterGraph(event: Event): FilterGraph {
   });
 
   // ── Audio chain ──────────────────────────────────────────────────────────
+  // Skipped entirely in pass 1 (includeAudio=false) — avoids [0:a] reference
+  // errors when screenrecord produces a video-only file.
 
-  // 4. Slow motion on audio via atempo chain.
-  const atempoChain = buildAtempoChain(event.slowMotionFactor);
-  parts.push(`[0:a]${atempoChain}[a_slow]`);
+  let audioOutLabel: string | null = null;
 
-  // 5. Mix background music (duration=first: audio ends when slowed video ends).
-  let audioOutLabel: string;
-  if (musicInputIdx !== null) {
-    parts.push(`[a_slow][${musicInputIdx}:a]amix=inputs=2:duration=first[a_mixed]`);
-    audioOutLabel = 'a_mixed';
-  } else {
-    audioOutLabel = 'a_slow';
+  if (includeAudio) {
+    if (hasSourceAudio) {
+      // Source has audio: apply atempo slow-motion, then optionally mix with music.
+      const atempoChain = buildAtempoChain(event.slowMotionFactor);
+      parts.push(`[0:a]${atempoChain}[a_slow]`);
+
+      if (musicInputIdx !== null) {
+        parts.push(`[a_slow][${musicInputIdx}:a]amix=inputs=2:duration=first[a_mixed]`);
+        audioOutLabel = 'a_mixed';
+      } else {
+        audioOutLabel = 'a_slow';
+      }
+    } else if (musicInputIdx !== null) {
+      // No source audio: use the background music track directly (not via filter).
+      // Convention: a label ending in ':a' is a direct input specifier, not a
+      // filter output — the caller maps it without wrapping in [].
+      audioOutLabel = `${musicInputIdx}:a`;
+    }
+    // else: no source audio AND no music → audioOutLabel stays null (no audio output)
   }
 
   return {
@@ -166,6 +208,20 @@ function computeVideoBitrateBps(outputDurationS: number): number {
   const audioBits = AUDIO_BITRATE_BPS * outputDurationS;
   const bitrate = Math.floor((totalBits - audioBits) / outputDurationS);
   return Math.max(bitrate, MIN_VIDEO_BITRATE_BPS);
+}
+
+/**
+ * Converts an asset:// scheme URL (used by the Electron renderer) to an
+ * absolute filesystem path that FFmpeg can open.
+ * asset://logos/foo.png → {userData}/assets/logos/foo.png
+ * Non-asset URLs are returned unchanged.
+ */
+function resolveAssetPath(url: string): string {
+  if (!url.startsWith('asset://')) return url;
+  const parsed = new URL(url);
+  const subdir = parsed.hostname;                                    // e.g. "logos"
+  const filename = path.basename(decodeURIComponent(parsed.pathname.slice(1)));
+  return path.join(app.getPath('userData'), 'assets', subdir, filename);
 }
 
 /** Get video duration in seconds via ffprobe. */
@@ -203,6 +259,28 @@ function probeDurationS(filePath: string): Promise<number> {
     });
 
     proc.on('error', (e) => { clearTimeout(timer); reject(e); });
+  });
+}
+
+/**
+ * Returns true if the file has at least one audio stream.
+ * screenrecord often produces video-only files; the filter graph must be
+ * adjusted accordingly to avoid "[0:a] stream not found" errors.
+ */
+function probeHasAudio(filePath: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const proc = spawn(FFPROBE_CMD, [
+      '-v', 'error',
+      '-select_streams', 'a:0',
+      '-show_entries', 'stream=codec_type',
+      '-of', 'default=noprint_wrappers=1:nokey=1',
+      filePath,
+    ], { stdio: ['ignore', 'pipe', 'pipe'] });
+
+    const out: Buffer[] = [];
+    proc.stdout.on('data', (c: Buffer) => out.push(c));
+    proc.on('close', () => resolve(Buffer.concat(out).toString().trim().length > 0));
+    proc.on('error', () => resolve(false));
   });
 }
 
@@ -284,8 +362,12 @@ export async function processVideo(
     timeoutMs,
   });
 
-  // ── Probe input duration for bitrate targeting ────────────────────────────
-  const inputDurationS = await probeDurationS(rawVideoPath);
+  // ── Probe input: duration + audio stream presence ────────────────────────
+  const [inputDurationS, hasSourceAudio] = await Promise.all([
+    probeDurationS(rawVideoPath),
+    probeHasAudio(rawVideoPath),
+  ]);
+
   // setpts stretches the video by 1/factor, so output is longer when < 1.0
   const outputDurationS = inputDurationS / eventConfig.slowMotionFactor;
   const videoBitrateBps = computeVideoBitrateBps(outputDurationS);
@@ -296,19 +378,35 @@ export async function processVideo(
     outputDurationS: outputDurationS.toFixed(2),
     videoBitrateK,
     targetSizeMb: (TARGET_SIZE_BYTES / 1024 / 1024).toFixed(1),
+    hasSourceAudio,
   });
 
-  const { filterComplex, videoOutLabel, audioOutLabel, extraInputs } = buildFilterGraph(eventConfig);
+  // Pass 1: video-only filter (never reference [0:a] — source may have no audio)
+  const pass1Graph = buildFilterGraph(eventConfig, hasSourceAudio, /* includeAudio */ false);
+  // Pass 2: full filter with conditional audio
+  const pass2Graph = buildFilterGraph(eventConfig, hasSourceAudio, /* includeAudio */ true);
 
-  const inputArgs = ['-i', rawVideoPath, ...extraInputs.flatMap((p) => ['-i', p])];
+  // Helper: build the -map arg(s) for the audio output label.
+  // Labels ending in ':a' are direct input specifiers (no brackets);
+  // all others are filter output labels (wrapped in []).
+  function audioMapArgs(label: string | null, codec: boolean): string[] {
+    if (label === null) return codec ? ['-an'] : [];
+    const mapVal = label.endsWith(':a') ? label : `[${label}]`;
+    return codec
+      ? ['-map', mapVal, '-c:a', 'aac', '-b:a', '128k']
+      : ['-map', mapVal];
+  }
+
+  const inputArgs = ['-i', rawVideoPath, ...pass2Graph.extraInputs.flatMap((p) => ['-i', p])];
   const nullSink = process.platform === 'win32' ? 'NUL' : '/dev/null';
 
   // ── Pass 1: video analysis (audio discarded, output to null) ─────────────
   const pass1Args = [
     '-y',
-    ...inputArgs,
-    '-filter_complex', filterComplex,
-    '-map', `[${videoOutLabel}]`,
+    '-i', rawVideoPath,
+    ...pass1Graph.extraInputs.flatMap((p) => ['-i', p]),
+    '-filter_complex', pass1Graph.filterComplex,
+    '-map', `[${pass1Graph.videoOutLabel}]`,
     '-an',
     '-c:v', 'libx264',
     '-b:v', `${videoBitrateK}k`,
@@ -321,17 +419,21 @@ export async function processVideo(
   const pass2Args = [
     '-y',
     ...inputArgs,
-    '-filter_complex', filterComplex,
-    '-map', `[${videoOutLabel}]`,
-    '-map', `[${audioOutLabel}]`,
+    '-filter_complex', pass2Graph.filterComplex,
+    '-map', `[${pass2Graph.videoOutLabel}]`,
+    ...audioMapArgs(pass2Graph.audioOutLabel, true),
     '-c:v', 'libx264',
     '-b:v', `${videoBitrateK}k`,
-    '-maxrate', `${Math.floor(videoBitrateK * 1.5)}k`,
-    '-bufsize', `${videoBitrateK * 2}k`,
+    // Keep maxrate tight (10% above average) so the encoder cannot burst well
+    // past the target.  Loose maxrate is the main reason short clips overshoot.
+    '-maxrate', `${Math.floor(videoBitrateK * 1.1)}k`,
+    // bufsize = 1 s of bits at average rate — standard for tight VBR control.
+    '-bufsize', `${videoBitrateK}k`,
     '-pass', '2',
     '-passlogfile', passLogBase,
-    '-c:a', 'aac',
-    '-b:a', '128k',
+    // Stop encoding when the shortest stream (video) ends, so a long music
+    // track does not extend the output beyond the video duration.
+    '-shortest',
     '-movflags', '+faststart',
     outputPath,
   ];
