@@ -17,6 +17,8 @@ export const IpcChannels = {
   KIOSK_COUNTDOWN_START:    'kiosk:countdown-start',
   KIOSK_RECORDING_START:    'kiosk:recording-start',
   KIOSK_VIDEO_PREVIEW:      'kiosk:video-preview',
+  KIOSK_GET_ACTIVE_EVENT:   'kiosk:get-active-event',    // kiosk renderer → main (invoke)
+  KIOSK_ACTIVE_EVENT_CHANGED: 'kiosk:active-event-changed', // main → kiosk renderer (push)
 
   // --- Dashboard data ---
   DASHBOARD_GET_DATA:       'dashboard:get-data',    // renderer → main (invoke)

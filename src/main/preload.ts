@@ -168,6 +168,9 @@ contextBridge.exposeInMainWorld('videobooth', {
   },
 
   kiosk: {
+    getActiveEvent: (): Promise<{ name: string | null }> =>
+      ipcRenderer.invoke(IpcChannels.KIOSK_GET_ACTIVE_EVENT),
+
     onMovementPreview: (cb: (payload: KioskMovementPreviewPayload) => void): void => {
       ipcRenderer.on(IpcChannels.KIOSK_MOVEMENT_PREVIEW,
         (_event, payload: KioskMovementPreviewPayload) => cb(payload));
@@ -191,6 +194,11 @@ contextBridge.exposeInMainWorld('videobooth', {
     onScreenChange: (cb: (payload: { screen: string }) => void): void => {
       ipcRenderer.on(IpcChannels.KIOSK_SCREEN_CHANGE,
         (_event, payload: { screen: string }) => cb(payload));
+    },
+
+    onActiveEventChanged: (cb: (payload: { name: string }) => void): void => {
+      ipcRenderer.on(IpcChannels.KIOSK_ACTIVE_EVENT_CHANGED,
+        (_event, payload: { name: string }) => cb(payload));
     },
   },
 });

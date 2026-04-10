@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsc --watch & sleep 3 && npm run copy-assets && electron dist/main/index.js",
     "build": "tsc && npm run copy-assets",
-    "copy-assets": "mkdir -p dist/renderer/operator dist/renderer/kiosk && cp src/renderer/operator/index.html dist/renderer/operator/index.html && cp src/renderer/kiosk/index.html dist/renderer/kiosk/index.html",
+    "copy-assets": "mkdir -p dist/renderer/operator dist/renderer/kiosk dist/images && cp src/renderer/operator/index.html dist/renderer/operator/index.html && cp src/renderer/kiosk/index.html dist/renderer/kiosk/index.html && cp -r src/images/. dist/images/",
     "postinstall": "electron-rebuild",
     "test": "jest",
     "seed-admin": "tsc && electron dist/scripts/seed-admin.js"

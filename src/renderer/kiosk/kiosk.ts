@@ -126,6 +126,21 @@ function showQrHome(): void {
   transitionTo('qr-home');
 }
 
+async function loadActiveEventTitle(): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const api = (window as any).videobooth?.kiosk;
+  if (!api?.getActiveEvent) return;
+  try {
+    const result: { name: string | null } = await api.getActiveEvent();
+    if (result.name) {
+      const titleEl = document.getElementById('qr-event-title');
+      if (titleEl) titleEl.textContent = result.name;
+    }
+  } catch {
+    // Non-fatal — keep the fallback title
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Screen 2 — Movement Preview
 // ---------------------------------------------------------------------------
@@ -357,6 +372,11 @@ function setupIpcListeners(): void {
   api.onScreenChange((payload: { screen: string }) => {
     if (payload.screen === 'qr-home') showQrHome();
   });
+
+  api.onActiveEventChanged((payload: { name: string }) => {
+    const titleEl = document.getElementById('qr-event-title');
+    if (titleEl) titleEl.textContent = payload.name;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -437,4 +457,5 @@ document.addEventListener('DOMContentLoaded', () => {
   setupIpcListeners();
   wireDevButtons();
   showQrHome();
+  loadActiveEventTitle();
 });

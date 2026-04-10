@@ -8,6 +8,7 @@
  */
 
 import { ipcMain, IpcMainInvokeEvent, app } from 'electron';
+import { getKioskWindow } from '../windows';
 import * as path from 'path';
 import * as fs from 'fs';
 import { IpcChannels } from '../../shared/ipc-channels';
@@ -215,6 +216,22 @@ export function registerEventHandlers(): void {
     },
   );
 
+  // --- Active event name (public — no token, used by kiosk renderer) ---
+  ipcMain.handle(
+    IpcChannels.KIOSK_GET_ACTIVE_EVENT,
+    (): { name: string | null } => {
+      try {
+        const row = getDb()
+          .prepare('SELECT name FROM events WHERE is_active = 1 LIMIT 1')
+          .get() as { name: string } | undefined;
+        return { name: row?.name ?? null };
+      } catch (err) {
+        logger.error(MODULE, 'Get active event failed', { error: (err as Error).message });
+        return { name: null };
+      }
+    },
+  );
+
   // --- Activate event (set this one active, deactivate all others) ---
   ipcMain.handle(
     IpcChannels.EVENTS_SET_ACTIVE,
@@ -231,6 +248,16 @@ export function registerEventHandlers(): void {
         const info = db.prepare('UPDATE events SET is_active = 1, updated_at = ? WHERE id = ?').run(now, id);
         if (info.changes === 0) return { success: false, error: 'Event not found.' };
         logger.success(MODULE, 'Event activated', { id });
+
+        // Notify the kiosk window so it can update the QR home heading live.
+        const row = getDb()
+          .prepare('SELECT name FROM events WHERE id = ?')
+          .get(id) as { name: string } | undefined;
+        const kiosk = getKioskWindow();
+        if (kiosk && !kiosk.isDestroyed() && row) {
+          kiosk.webContents.send(IpcChannels.KIOSK_ACTIVE_EVENT_CHANGED, { name: row.name });
+        }
+
         return { success: true };
       } catch (err) {
         logger.error(MODULE, 'Activate event failed', { id, error: (err as Error).message });
