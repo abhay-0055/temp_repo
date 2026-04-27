@@ -71,11 +71,13 @@ function activateOperatorsPanel(): void {
   document.getElementById('settings-panel-movements')?.style.setProperty('display', 'none');
   document.getElementById('settings-panel-events')?.style.setProperty('display', 'none');
   document.getElementById('settings-panel-whatsapp')?.style.setProperty('display', 'none');
+  document.getElementById('settings-panel-esp32')?.style.setProperty('display', 'none');
   document.getElementById('settings-subtab-operators')?.classList.add('active');
   document.getElementById('settings-subtab-assets')?.classList.remove('active');
   document.getElementById('settings-subtab-movements')?.classList.remove('active');
   document.getElementById('settings-subtab-events')?.classList.remove('active');
   document.getElementById('settings-subtab-whatsapp')?.classList.remove('active');
+  document.getElementById('settings-subtab-esp32')?.classList.remove('active');
   void loadOperators();
 }
 

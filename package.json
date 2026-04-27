@@ -9,7 +9,9 @@
     "copy-assets": "mkdir -p dist/renderer/operator dist/renderer/kiosk dist/images && cp src/renderer/operator/index.html dist/renderer/operator/index.html && cp src/renderer/kiosk/index.html dist/renderer/kiosk/index.html && cp -r src/images/. dist/images/",
     "postinstall": "electron-rebuild",
     "test": "jest",
-    "seed-admin": "tsc && electron dist/scripts/seed-admin.js"
+    "seed-admin": "tsc && electron dist/scripts/seed-admin.js",
+    "seed-admin:list": "tsc && electron dist/scripts/seed-admin.js list",
+    "seed-admin:create": "tsc && electron dist/scripts/seed-admin.js create"
   },
   "dependencies": {
     "@ngrok/ngrok": "^1.4.1",

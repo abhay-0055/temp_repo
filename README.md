@@ -2,7 +2,7 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 15 complete + post-launch fixes (4 sessions):** All 15 phases and all feature requirements are implemented and running end-to-end. Fixes include: Settings layout scroll, Movement preview streaming, kiosk recording timing, video preview `file://` URL, music loop-after-reset, delivery badge pending state, FFmpeg file-size overshoot, camera launch timing (open camera during countdown, press shutter at exactly countdown=0), kiosk page-flow bounce on pending delivery, FFmpeg output standardised to 1080×1920 (9:16) matching the settings canvas, logo placement mismatch resolved, and `sendTextMessage` transient-network retry (3 attempts). See `progress.md` for the full fix log.
+> **Current state — Phase 15 complete + post-launch fixes + ESP32 settings UI:** All 15 phases and all feature requirements are implemented and running end-to-end. Post-launch fixes cover: Settings layout scroll, Movement preview streaming, kiosk recording timing, video preview `file://` URL, music loop-after-reset, delivery badge pending state, FFmpeg file-size overshoot, camera launch timing, kiosk page-flow bounce, FFmpeg output standardised to 1080×1920 (9:16), logo placement mismatch, and `sendTextMessage` transient-network retry. The `seed-admin` CLI supports `create` and `list` subcommands. A **Settings → ESP32** tab was added (port path + baud rate + port scanner) so the ESP32 serial config no longer requires direct SQLite access. See `progress.md` for the full log.
 
 ## Prerequisites
 
@@ -65,7 +65,7 @@ All sensitive fields are encrypted with AES-256-GCM at rest; the key is held in 
 | Device | Setup |
 |---|---|
 | Android phone (camera) | Enable USB Debugging in Developer Options; connect via USB. |
-| ESP32 robot arm | Connect via USB Serial. Port path and baud rate are stored in the `esp32_config` DB table (no UI yet — set directly in SQLite if needed). |
+| ESP32 robot arm | Connect via USB Serial. Configure port path and baud rate in **Settings → ESP32** (use the Scan Ports button to auto-detect the device). |
 
 > **Developing without hardware?** Everything works except ADB recording and ESP32 movement commands. The WhatsApp flow, webhook, kiosk screens, dashboard, all settings tabs, guest list, and video pipeline can all be exercised with only the Meta and ngrok credentials configured.
 
@@ -82,7 +82,10 @@ npm run build
 
 # Create the first Admin account (run once; requires the DB to exist)
 npx electron dist/main/index.js   # launch once so the DB is created, then Ctrl-C
-npm run seed-admin
+npm run seed-admin create
+
+# Verify admin was created
+npm run seed-admin list
 
 # Launch
 npx electron dist/main/index.js
@@ -110,7 +113,7 @@ src/
   main/
     index.ts              — app entry: creates OperatorWindow, starts hardware polling
     windows.ts            — BrowserWindow factories + references (avoids circular imports)
-    preload.ts            — contextBridge: exposes window.videobooth.auth.* + dashboard.* + guestList.* + operators.* + assets.* + movements.* + events.* + waConfig.* + kiosk.*
+    preload.ts            — contextBridge: exposes window.videobooth.auth.* + dashboard.* + guestList.* + operators.* + assets.* + movements.* + events.* + waConfig.* + esp32Config.* + kiosk.*
     services/
       db.ts               — SQLite init, full 8-table schema (incl. assets, esp32_config)
       logger.ts           — structured logger (file rotation + IPC broadcast to all windows)
@@ -134,9 +137,10 @@ src/
       movements.ts        — movements:list/create/update/delete + asset:upload-movement-preview (admin only)
       events.ts           — events:list, events:save-draft (upsert + dir creation), events:set-active (admin only)
       whatsapp-config.ts  — wa-config:get/save (AES-256-GCM encrypt/decrypt via safeStorage), ngrok:status (admin only)
+      esp32-config.ts     — esp32-config:get/save, esp32-config:scan-ports (admin only)
   renderer/
     operator/
-      index.html          — login form + dashboard + guest list + settings (operators + assets + movements + events + whatsapp) UI
+      index.html          — login form + dashboard + guest list + settings (operators + assets + movements + events + whatsapp + esp32) UI
       login.ts            — renderer auth script (script-mode TS)
       dashboard.ts        — dashboard renderer: event details, hw status, activity log, kiosk btn, tab init
       guest-list.ts       — guest list renderer: tab switching, filter bar, paginated table, video modal, PDF export
@@ -145,6 +149,7 @@ src/
       movements.ts        — movements sub-tab renderer: movements table, add/edit form, preview upload/display
       events.ts           — events sub-tab renderer: events list, config form, canvas logo placement (drag/resize)
       whatsapp-config.ts  — whatsapp sub-tab renderer: credentials form, tunnel status badge, save & reconnect
+      esp32-config.ts     — esp32 sub-tab renderer: port path + baud rate form, scan ports, live status badge
     kiosk/
       index.html          — full 5-screen kiosk UI (QR Home → Movement Preview → Get Ready → Countdown → Recording → Video Preview)
       kiosk.ts            — state machine: IPC listeners + dev overlay (backtick to toggle)
@@ -152,7 +157,7 @@ src/
     ipc-channels.ts       — all IPC channel name constants
     types.ts              — shared TypeScript interfaces
   scripts/
-    seed-admin.ts         — CLI: creates initial Admin account (run via npm run seed-admin)
+    seed-admin.ts         — CLI: `create` creates initial Admin account; `list` prints all admin display names
 docs/                     — full spec, wireframes, build plan, progress tracker
 ```
 

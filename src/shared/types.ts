@@ -244,12 +244,22 @@ export interface KioskVideoPreviewPayload {
  */
 export interface WhatsAppConfigDisplay {
   accessTokenSet: boolean;
+  accessTokenLength: number;
   phoneNumberId: string;
   webhookVerifyTokenSet: boolean;
+  webhookVerifyTokenLength: number;
   ngrokAuthTokenSet: boolean;
+  ngrokAuthTokenLength: number;
   ngrokStaticDomain: string;
   webhookUrl: string;
   tunnelStatus: 'ACTIVE' | 'OFFLINE';
+}
+
+/** Returned by WA_CONFIG_REVEAL — plaintext sensitive values for admin viewing only. */
+export interface WhatsAppConfigReveal {
+  accessToken: string;
+  webhookVerifyToken: string;
+  ngrokAuthToken: string;
 }
 
 /**
@@ -262,4 +272,23 @@ export interface WhatsAppConfigSaveData {
   webhookVerifyToken: string;
   ngrokAuthToken: string;
   ngrokStaticDomain: string;
+}
+
+/** Returned by ESP32_CONFIG_GET. */
+export interface Esp32ConfigDisplay {
+  portPath: string;
+  baudRate: number;
+}
+
+/** Sent by ESP32_CONFIG_SAVE. */
+export interface Esp32ConfigSaveData {
+  portPath: string;
+  baudRate: number;
+}
+
+/** A single serial port entry returned by ESP32_CONFIG_SCAN_PORTS. */
+export interface SerialPortInfo {
+  path: string;
+  manufacturer?: string;
+  serialNumber?: string;
 }

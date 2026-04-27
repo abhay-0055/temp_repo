@@ -1363,7 +1363,7 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      background: #0a0a0a;
+      background: #1e1e1e;
       padding: 8px;
       gap: 4px;
     }
@@ -1700,6 +1700,58 @@
     }
     .wa-save-btn:hover:not(:disabled) { background: #1d4ed8; }
     .wa-save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── ESP32 port scan results ───────────────────────────────────────────── */
+    #esp32-port-list {
+      margin: 8px 0 12px;
+      padding: 8px;
+      background: #111;
+      border-radius: 6px;
+      border: 1px solid #2a2a2a;
+    }
+    .esp32-port-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      background: #1a1a1a;
+      border-radius: 4px;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+    .esp32-port-row:last-child { margin-bottom: 0; }
+    .esp32-port-info { display: flex; flex-direction: column; gap: 2px; }
+    .esp32-port-path-label { font-family: monospace; font-size: 13px; color: #e0e0e0; }
+    .esp32-port-detail { font-size: 11px; color: #777; }
+    .esp32-no-ports { color: #777; font-size: 13px; padding: 4px 2px; margin: 0; }
+
+    /* Eye-reveal wrapper for sensitive credential fields */
+    .wa-reveal-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .wa-reveal-wrap input {
+      flex: 1;
+      padding-right: 34px;
+    }
+
+    .wa-eye-btn {
+      position: absolute;
+      right: 6px;
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      cursor: pointer;
+      color: #4b5563;
+      line-height: 0;
+      border-radius: 3px;
+      transition: color 0.15s;
+    }
+
+    .wa-eye-btn:hover { color: #94a3b8; }
+    .wa-eye-btn.revealed { color: #60a5fa; }
   </style>
 </head>
 <body>
@@ -1925,6 +1977,7 @@
         <span id="settings-subtab-movements"  class="settings-subtab">Movements</span>
         <span id="settings-subtab-events"     class="settings-subtab">Events</span>
         <span id="settings-subtab-whatsapp"   class="settings-subtab">WhatsApp</span>
+        <span id="settings-subtab-esp32"      class="settings-subtab">ESP32</span>
       </div>
 
       <!-- ── Operators panel ─────────────────────────────────────────────── -->
@@ -2158,9 +2211,9 @@
 
                   <div class="ev-row">
                     <div class="field">
-                      <label for="ev-field-duration">Duration (s)</label>
+                      <label for="ev-field-duration">Duration (s) <span style="color:#555;font-weight:400">(fixed)</span></label>
                       <input id="ev-field-duration" type="number" min="1" max="60" step="1"
-                             value="8" style="width:80px" />
+                             value="8" style="width:80px;opacity:0.45;cursor:not-allowed" disabled />
                     </div>
                     <div class="field">
                       <label for="ev-field-slowmo">Slow-motion Factor</label>
@@ -2316,8 +2369,11 @@
                   <label for="wa-access-token">Access Token</label>
                   <span id="wa-access-token-set-badge" class="wa-set-badge wa-set-badge--empty">Not set</span>
                 </div>
-                <input id="wa-access-token" type="password" autocomplete="off"
-                       placeholder="Leave blank to keep existing" />
+                <div class="wa-reveal-wrap">
+                  <input id="wa-access-token" type="password" autocomplete="off"
+                         placeholder="Enter new token to replace" />
+                  <button id="wa-eye-access-token" class="wa-eye-btn" type="button" title="Reveal value"></button>
+                </div>
               </div>
 
               <div class="field">
@@ -2331,8 +2387,11 @@
                   <label for="wa-verify-token">Webhook Verify Token</label>
                   <span id="wa-verify-token-set-badge" class="wa-set-badge wa-set-badge--empty">Not set</span>
                 </div>
-                <input id="wa-verify-token" type="password" autocomplete="off"
-                       placeholder="Leave blank to keep existing" />
+                <div class="wa-reveal-wrap">
+                  <input id="wa-verify-token" type="password" autocomplete="off"
+                         placeholder="Enter new token to replace" />
+                  <button id="wa-eye-verify-token" class="wa-eye-btn" type="button" title="Reveal value"></button>
+                </div>
               </div>
 
               <div class="field">
@@ -2357,8 +2416,11 @@
                   <label for="wa-ngrok-auth-token">Auth Token</label>
                   <span id="wa-ngrok-token-set-badge" class="wa-set-badge wa-set-badge--empty">Not set</span>
                 </div>
-                <input id="wa-ngrok-auth-token" type="password" autocomplete="off"
-                       placeholder="Leave blank to keep existing" />
+                <div class="wa-reveal-wrap">
+                  <input id="wa-ngrok-auth-token" type="password" autocomplete="off"
+                         placeholder="Enter new token to replace" />
+                  <button id="wa-eye-ngrok-token" class="wa-eye-btn" type="button" title="Reveal value"></button>
+                </div>
               </div>
 
               <div class="field">
@@ -2397,6 +2459,63 @@
 
       </div><!-- /settings-panel-whatsapp -->
 
+      <!-- ── ESP32 Serial Port panel ───────────────────────────────────────── -->
+      <div id="settings-panel-esp32" class="settings-panel" style="display:none">
+
+        <div class="settings-toolbar">
+          <span class="settings-heading">ESP32 Robot Arm — Serial Port</span>
+        </div>
+
+        <div class="wa-config-content">
+
+          <div class="wa-cards-row">
+
+            <div class="wa-card">
+              <div class="wa-card-title">Serial Connection</div>
+
+              <div class="field">
+                <label for="esp32-port-path">Port Path</label>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <input id="esp32-port-path" type="text" autocomplete="off"
+                         placeholder="e.g. /dev/ttyUSB0" style="flex:1" />
+                  <button id="esp32-scan-btn" class="wa-copy-btn" type="button">Scan Ports</button>
+                </div>
+                <span class="wa-field-note">USB serial path to the ESP32. Case-sensitive.</span>
+              </div>
+
+              <div id="esp32-port-list" style="display:none"></div>
+
+              <div class="field">
+                <label for="esp32-baud-rate">Baud Rate</label>
+                <input id="esp32-baud-rate" type="number" autocomplete="off"
+                       placeholder="115200" style="max-width:160px" />
+                <span class="wa-field-note">Must match the firmware. Default: 115200.</span>
+              </div>
+
+              <div class="wa-status-row">
+                <span class="hw-label">ESP32 Status</span>
+                <span id="esp32-status-badge" class="hw-badge disconnected">DISCONNECTED</span>
+              </div>
+
+            </div><!-- /wa-card -->
+
+          </div><!-- /wa-cards-row -->
+
+          <div class="wa-bottom-row">
+            <div class="wa-security-note">
+              Port config is stored in the local SQLite database.
+              Changes take effect on the next session command — no app restart required.
+            </div>
+            <div class="wa-bottom-right">
+              <div id="esp32-message" class="wa-message"></div>
+              <button id="esp32-save-btn" class="wa-save-btn" type="button">Save</button>
+            </div>
+          </div>
+
+        </div><!-- /wa-config-content -->
+
+      </div><!-- /settings-panel-esp32 -->
+
     </div><!-- /tab-settings -->
 
   </div><!-- /dashboard-view -->
@@ -2422,5 +2541,6 @@
   <script src="movements.js"></script>
   <script src="events.js"></script>
   <script src="whatsapp-config.js"></script>
+  <script src="esp32-config.js"></script>
 </body>
 </html>

@@ -545,3 +545,32 @@ Status key: ⬜ Not started · 🔄 In progress · ✅ Complete · ⚠️ Blocke
 
 ### `sendTextMessage` drops messages on transient network errors
 - [x] `sendTextMessage()` in `whatsapp-service.ts` now retries up to 3 times (delays: 1 s, 2 s) on network-level errors (`fetch failed`, `ECONNRESET`, etc.); HTTP 4xx/5xx responses from Meta are not retried (bad request — retry would not help); a `[WARNING]` is logged on each retry attempt
+
+---
+
+## seed-admin CLI Enhancement
+
+- [x] `seed-admin.ts` refactored to accept a required subcommand: `create` or `list`
+- [x] `create`: if an Admin already exists, prints warning ("Additional operators can be created from within the app under Settings → Operator Management.") and exits — no longer prompts to create a second admin
+- [x] `list`: queries `users WHERE role = 'admin'`, prints each display name one per line; prints "No admin accounts found." if none exist
+- [x] `package.json` updated: `seed-admin:create` and `seed-admin:list` convenience aliases added alongside the existing `seed-admin` entry
+
+---
+
+## Settings: ESP32 Serial Port UI (post-launch addition)
+
+- [x] `IpcChannels.ESP32_CONFIG_GET / SAVE / SCAN_PORTS` added to `shared/ipc-channels.ts`
+- [x] `Esp32ConfigDisplay`, `Esp32ConfigSaveData`, `SerialPortInfo` types added to `shared/types.ts`
+- [x] `ipc/esp32-config.ts` registered in `ipc/index.ts`
+- [x] `esp32-config:get` — returns `{ portPath, baudRate }` from `esp32_config WHERE id = 1` (admin only)
+- [x] `esp32-config:save` — persists port path + baud rate; calls `closeEsp32Port()` so the next `sendCommand()` reopens with the new config (admin only)
+- [x] `esp32-config:scan-ports` — calls `SerialPort.list()`, filters to USB serial paths, returns path + manufacturer + serial number (admin only)
+- [x] `window.videobooth.esp32Config` bridge (`get`, `save`, `scanPorts`) added to `preload.ts`
+- [x] Settings sub-navigation extended with **ESP32** tab (Operators / Assets / Movements / Events / WhatsApp / ESP32)
+- [x] `settings-panel-esp32` panel added to `index.html` — single card with Port Path input, Scan Ports button, Baud Rate input, live ESP32 status badge; Save button + inline feedback message
+- [x] CSS for scan results list (`.esp32-port-row`, `.esp32-port-path-label`, `.esp32-port-detail`, `#esp32-port-list`) added to `index.html`
+- [x] All five existing `activateXPanel()` functions updated to hide `settings-panel-esp32` and deactivate `settings-subtab-esp32`
+- [x] `renderer/operator/esp32-config.ts` — `activateEsp32Panel()`, `esp32Load()`, `esp32HandleScan()` (Scan Ports → Use button fills path input), `esp32HandleSave()`, live `esp32-status-badge` via `HW_STATUS_UPDATE` subscription
+- [x] `setupEsp32SubTab()` exposed on `window`; called from `initDashboard()` in `dashboard.ts` after login
+- [x] `esp32-config.js` loaded as last script in `index.html`
+- [x] Builds with zero TypeScript errors

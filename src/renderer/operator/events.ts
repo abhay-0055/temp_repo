@@ -213,12 +213,14 @@ function activateEventsPanel(): void {
   document.getElementById('settings-panel-movements')?.style.setProperty('display', 'none');
   document.getElementById('settings-panel-events')?.style.setProperty('display', 'flex');
   document.getElementById('settings-panel-whatsapp')?.style.setProperty('display', 'none');
+  document.getElementById('settings-panel-esp32')?.style.setProperty('display', 'none');
 
   document.getElementById('settings-subtab-operators')?.classList.remove('active');
   document.getElementById('settings-subtab-assets')?.classList.remove('active');
   document.getElementById('settings-subtab-movements')?.classList.remove('active');
   document.getElementById('settings-subtab-events')?.classList.add('active');
   document.getElementById('settings-subtab-whatsapp')?.classList.remove('active');
+  document.getElementById('settings-subtab-esp32')?.classList.remove('active');
 
   void evLoad();
 }
@@ -472,14 +474,14 @@ function evDrawCanvasNow(): void {
   ctx.scale(dpr, dpr);
 
   // Background
-  ctx.fillStyle = '#0c0c0c';
+  ctx.fillStyle = '#474646';
   ctx.fillRect(0, 0, cssW, cssH);
 
-  // Grid (subtle)
+  // Grid
   const gridStep = Math.round(240 * scale);
   if (gridStep > 8) {
-    ctx.strokeStyle = '#181818';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 0.5;
     for (let x = gridStep; x < cssW; x += gridStep) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cssH); ctx.stroke();
     }
@@ -761,14 +763,12 @@ async function evHandleSaveDraft(): Promise<void> {
   const name = evEl<HTMLInputElement>('ev-field-name').value.trim();
   if (!name) { evSetError('Event name is required.'); return; }
 
-  const duration = parseInt(evEl<HTMLInputElement>('ev-field-duration').value, 10);
   const slowmo = parseFloat(evEl<HTMLInputElement>('ev-field-slowmo').value);
 
-  if (isNaN(duration) || duration < 1) { evSetError('Duration must be at least 1 second.'); return; }
   if (isNaN(slowmo) || slowmo <= 0) { evSetError('Slow-motion factor must be greater than 0.'); return; }
 
   evFormState.name = name;
-  evFormState.recordingDurationS = duration;
+  evFormState.recordingDurationS = 8;
   evFormState.slowMotionFactor = slowmo;
   evFormState.repeatGuestAllowed = evEl<HTMLInputElement>('ev-field-repeat').checked;
   evFormState.musicPath = (document.getElementById('ev-field-music') as HTMLSelectElement | null)?.value || null;

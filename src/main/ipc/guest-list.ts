@@ -131,7 +131,7 @@ function buildPdfHtml(rows: GuestSessionRow[]): string {
       return (
         `<tr>` +
         `<td>${escHtml(r.guestName)}</td>` +
-        `<td>${escHtml(maskPhone(r.guestPhone))}</td>` +
+        `<td>${escHtml(r.guestPhone)}</td>` +
         `<td>${escHtml(r.movementName)}</td>` +
         `<td>${escHtml(ts)}</td>` +
         `</tr>`

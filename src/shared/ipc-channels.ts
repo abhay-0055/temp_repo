@@ -65,6 +65,7 @@ export const IpcChannels = {
   // --- Settings: WhatsApp / ngrok credentials ---
   WA_CONFIG_GET:            'wa-config:get',
   WA_CONFIG_SAVE:           'wa-config:save',
+  WA_CONFIG_REVEAL:         'wa-config:reveal',
 
   // --- Asset library ---
   ASSET_LIST:               'asset:list',
@@ -77,6 +78,11 @@ export const IpcChannels = {
   NGROK_STATUS:             'ngrok:status',
   NGROK_START:              'ngrok:start',
   NGROK_STOP:               'ngrok:stop',
+
+  // --- Settings: ESP32 serial port ---
+  ESP32_CONFIG_GET:         'esp32-config:get',
+  ESP32_CONFIG_SAVE:        'esp32-config:save',
+  ESP32_CONFIG_SCAN_PORTS:  'esp32-config:scan-ports',
 } as const;
 
 export type IpcChannel = typeof IpcChannels[keyof typeof IpcChannels];

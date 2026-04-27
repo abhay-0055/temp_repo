@@ -11,9 +11,9 @@ import { IpcChannels } from '../../shared/ipc-channels';
 import { getDb } from '../services/db';
 import { requireRole } from '../services/auth';
 import { logger } from '../services/logger';
-import { encrypt } from '../services/crypto-service';
+import { encrypt, decrypt } from '../services/crypto-service';
 import { restartNgrok, getNgrokStatus, getNgrokWebhookUrl } from '../services/ngrok-service';
-import type { WhatsAppConfigDisplay, WhatsAppConfigSaveData } from '../../shared/types';
+import type { WhatsAppConfigDisplay, WhatsAppConfigSaveData, WhatsAppConfigReveal } from '../../shared/types';
 
 const MODULE = 'WaConfig';
 
@@ -48,17 +48,23 @@ function deriveWebhookUrl(row: DbWaConfigRow): string {
 // ---------------------------------------------------------------------------
 
 export function registerWhatsAppConfigHandlers(): void {
-  // --- Get config (masked) ---
+  // --- Get config (masked, with lengths for accurate dot-masking) ---
   ipcMain.handle(
     IpcChannels.WA_CONFIG_GET,
     (_event: IpcMainInvokeEvent, token: string): WhatsAppConfigDisplay => {
       requireRole(token, 'admin');
       const row = getRow();
+      const accessTokenLength        = row.access_token_enc         ? decrypt(row.access_token_enc).length         : 0;
+      const webhookVerifyTokenLength = row.webhook_verify_token_enc ? decrypt(row.webhook_verify_token_enc).length : 0;
+      const ngrokAuthTokenLength     = row.ngrok_auth_token_enc     ? decrypt(row.ngrok_auth_token_enc).length     : 0;
       return {
         accessTokenSet: !!row.access_token_enc,
+        accessTokenLength,
         phoneNumberId: row.phone_number_id ?? '',
         webhookVerifyTokenSet: !!row.webhook_verify_token_enc,
+        webhookVerifyTokenLength,
         ngrokAuthTokenSet: !!row.ngrok_auth_token_enc,
+        ngrokAuthTokenLength,
         ngrokStaticDomain: row.ngrok_static_domain ?? '',
         webhookUrl: deriveWebhookUrl(row),
         tunnelStatus: getNgrokStatus(),
@@ -146,6 +152,20 @@ export function registerWhatsAppConfigHandlers(): void {
         logger.error(MODULE, 'Save WhatsApp config failed', { error: (err as Error).message });
         return { success: false, webhookUrl: '', error: (err as Error).message };
       }
+    },
+  );
+
+  // --- Reveal plaintext credentials (admin only) ---
+  ipcMain.handle(
+    IpcChannels.WA_CONFIG_REVEAL,
+    (_event: IpcMainInvokeEvent, token: string): WhatsAppConfigReveal => {
+      requireRole(token, 'admin');
+      const row = getRow();
+      return {
+        accessToken:        row.access_token_enc         ? decrypt(row.access_token_enc)         : '',
+        webhookVerifyToken: row.webhook_verify_token_enc ? decrypt(row.webhook_verify_token_enc) : '',
+        ngrokAuthToken:     row.ngrok_auth_token_enc     ? decrypt(row.ngrok_auth_token_enc)     : '',
+      };
     },
   );
 

@@ -233,7 +233,7 @@ function renderTable(rows: GuestSessionRow[]): void {
 
   tbody.innerHTML = rows
     .map((r) => {
-      const phone = escHtml(maskPhone(r.guestPhone));
+      const phone = escHtml(r.guestPhone);
       const ts = escHtml(formatTs(r.timestamp));
       return (
         `<tr data-id="${r.id}" data-video="${escHtml(r.videoPath)}">` +

@@ -318,6 +318,13 @@ async function initDashboard(): Promise<void> {
   if (typeof setupWhatsappSubTab === 'function') {
     setupWhatsappSubTab();
   }
+
+  // ESP32 sub-tab setup (defined in esp32-config.ts, loaded after this script)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const setupEsp32SubTab = (window as any).setupEsp32SubTab as (() => void) | undefined;
+  if (typeof setupEsp32SubTab === 'function') {
+    setupEsp32SubTab();
+  }
 }
 
 // Exposed so login.ts can call it after login succeeds.

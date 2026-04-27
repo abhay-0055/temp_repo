@@ -22,7 +22,7 @@ Each phase targets a vertical slice of working, testable functionality.
 - `db.ts` — full 7-table schema (users, events, movements, event_movements, guest_sessions, whatsapp_config, esp32_config)
 - `auth.ts` — bcrypt login, in-memory session store, `requireSession` / `requireRole` guards
 - `crypto-service.ts` — Electron `safeStorage` AES-256-GCM wrapper
-- `seed-admin.ts` — CLI script to bootstrap the first Admin account
+- `seed-admin.ts` — CLI script: `create` bootstraps the first Admin account (exits with warning if one already exists); `list` prints all admin display names
 - IPC handlers: `auth:login`, `auth:logout`, `auth:get-session`
 - Login screen renderer (`login.ts`) — form, error display, session token storage
 
@@ -219,6 +219,26 @@ Each phase targets a vertical slice of working, testable functionality.
 
 ---
 
+---
+
+### ESP32 Settings UI (post-launch addition)
+
+Added **Settings → ESP32** tab so the serial port can be configured from within the app — no direct SQLite access required.
+
+- `ipc/esp32-config.ts` — three handlers (admin only):
+  - `esp32-config:get` — returns `{ portPath, baudRate }` from `esp32_config` table
+  - `esp32-config:save` — persists new port path + baud rate; closes the active `SerialPort` instance so it reopens with the new config on the next `sendCommand()` call
+  - `esp32-config:scan-ports` — calls `SerialPort.list()`, filters to USB serial adapters (`ttyUSB*`, `ttyACM*`, `COM*`, `cu.usb*`), returns path + manufacturer + serial number
+- `IpcChannels.ESP32_CONFIG_GET / SAVE / SCAN_PORTS` added to `shared/ipc-channels.ts`
+- `Esp32ConfigDisplay`, `Esp32ConfigSaveData`, `SerialPortInfo` types added to `shared/types.ts`
+- `window.videobooth.esp32Config` bridge added to `preload.ts`
+- `renderer/operator/esp32-config.ts` — script-mode renderer: loads config on panel activate, Scan Ports button lists detected devices with a "Use" button to fill the path input, live ESP32 hardware status badge via `HW_STATUS_UPDATE`, Save button with success/error feedback
+- `settings-subtab-esp32` + `settings-panel-esp32` added to `index.html`; CSS for scan results list added
+- All five existing `activateXPanel()` functions updated to hide `settings-panel-esp32` and deactivate `settings-subtab-esp32`
+- `initDashboard()` in `dashboard.ts` calls `setupEsp32SubTab()` after login
+
+---
+
 ## Remaining Work Summary
 
-All 15 phases and all feature requirements (FR-01 – FR-20) are complete. Post-launch bug fixes have been applied across four sessions. The app is ready for UAT and production hardware testing.
+All 15 phases and all feature requirements (FR-01 – FR-20) are complete. Post-launch fixes and the ESP32 Settings UI addition have been applied. The app is ready for UAT and production hardware testing.

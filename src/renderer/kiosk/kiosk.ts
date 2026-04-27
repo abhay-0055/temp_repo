@@ -458,4 +458,7 @@ document.addEventListener('DOMContentLoaded', () => {
   wireDevButtons();
   showQrHome();
   loadActiveEventTitle();
+
+  const closeBtn = document.getElementById('kiosk-close-btn');
+  if (closeBtn) closeBtn.addEventListener('click', () => window.close());
 });

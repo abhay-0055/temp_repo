@@ -23,6 +23,10 @@ import type {
   EventSaveData,
   WhatsAppConfigDisplay,
   WhatsAppConfigSaveData,
+  WhatsAppConfigReveal,
+  Esp32ConfigDisplay,
+  Esp32ConfigSaveData,
+  SerialPortInfo,
 } from '../shared/types';
 
 contextBridge.exposeInMainWorld('videobooth', {
@@ -161,10 +165,27 @@ contextBridge.exposeInMainWorld('videobooth', {
     ): Promise<{ success: boolean; webhookUrl: string; error?: string }> =>
       ipcRenderer.invoke(IpcChannels.WA_CONFIG_SAVE, token, data),
 
+    reveal: (token: string): Promise<WhatsAppConfigReveal> =>
+      ipcRenderer.invoke(IpcChannels.WA_CONFIG_REVEAL, token),
+
     getStatus: (
       token: string,
     ): Promise<{ status: 'ACTIVE' | 'OFFLINE'; webhookUrl: string }> =>
       ipcRenderer.invoke(IpcChannels.NGROK_STATUS, token),
+  },
+
+  esp32Config: {
+    get: (token: string): Promise<Esp32ConfigDisplay> =>
+      ipcRenderer.invoke(IpcChannels.ESP32_CONFIG_GET, token),
+
+    save: (
+      token: string,
+      data: Esp32ConfigSaveData,
+    ): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.ESP32_CONFIG_SAVE, token, data),
+
+    scanPorts: (token: string): Promise<{ ports: SerialPortInfo[]; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.ESP32_CONFIG_SCAN_PORTS, token),
   },
 
   kiosk: {

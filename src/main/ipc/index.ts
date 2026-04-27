@@ -6,6 +6,7 @@ import { registerAssetHandlers } from './assets';
 import { registerMovementHandlers } from './movements';
 import { registerEventHandlers } from './events';
 import { registerWhatsAppConfigHandlers } from './whatsapp-config';
+import { registerEsp32ConfigHandlers } from './esp32-config';
 
 export function registerIpcHandlers(): void {
   registerAuthHandlers();
@@ -16,4 +17,5 @@ export function registerIpcHandlers(): void {
   registerMovementHandlers();
   registerEventHandlers();
   registerWhatsAppConfigHandlers();
+  registerEsp32ConfigHandlers();
 }
