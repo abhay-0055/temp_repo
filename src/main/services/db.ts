@@ -86,8 +86,8 @@ CREATE TABLE IF NOT EXISTS whatsapp_config (
   access_token_enc        TEXT,
   phone_number_id         TEXT,
   webhook_verify_token_enc TEXT,
-  ngrok_auth_token_enc    TEXT,
-  ngrok_static_domain     TEXT,
+  cf_tunnel_token_enc     TEXT,
+  cf_tunnel_hostname      TEXT,
   updated_at              TEXT    NOT NULL,
   updated_by              INTEGER REFERENCES users(id)
 );
@@ -106,8 +106,8 @@ CREATE TABLE IF NOT EXISTS assets (
 
 CREATE TABLE IF NOT EXISTS esp32_config (
   id         INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-  port_path  TEXT    NOT NULL DEFAULT '',
-  baud_rate  INTEGER NOT NULL DEFAULT 115200,
+  host       TEXT    NOT NULL DEFAULT '',
+  port       INTEGER NOT NULL DEFAULT 80,
   updated_at TEXT    NOT NULL
 );
 
@@ -120,6 +120,37 @@ export function initDb(): Database.Database {
   const dbPath = path.join(app.getPath('userData'), 'videobooth.db');
   db = new Database(dbPath);
   db.exec(SCHEMA);
+
+  // Migrate esp32_config from USB-serial schema (port_path/baud_rate) to WiFi/HTTP schema (host/port).
+  // Runs only once on installs that have the old schema.
+  const hasOldColumn = (db
+    .prepare("SELECT COUNT(*) AS n FROM pragma_table_info('esp32_config') WHERE name='baud_rate'")
+    .get() as { n: number }).n > 0;
+  if (hasOldColumn) {
+    db.exec(`
+      DROP TABLE esp32_config;
+      CREATE TABLE esp32_config (
+        id         INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+        host       TEXT    NOT NULL DEFAULT '',
+        port       INTEGER NOT NULL DEFAULT 80,
+        updated_at TEXT    NOT NULL
+      );
+      INSERT INTO esp32_config (id, updated_at) VALUES (1, datetime('now'));
+    `);
+  }
+
+  // Migrate whatsapp_config from ngrok columns to Cloudflare tunnel columns.
+  // Existing ngrok_auth_token_enc / ngrok_static_domain rows are left in place
+  // (SQLite pre-3.35 cannot drop columns); new cf_* columns are added alongside.
+  const hasCfTokenCol = (db
+    .prepare("SELECT COUNT(*) AS n FROM pragma_table_info('whatsapp_config') WHERE name='cf_tunnel_token_enc'")
+    .get() as { n: number }).n > 0;
+  if (!hasCfTokenCol) {
+    db.exec(`
+      ALTER TABLE whatsapp_config ADD COLUMN cf_tunnel_token_enc TEXT;
+      ALTER TABLE whatsapp_config ADD COLUMN cf_tunnel_hostname TEXT;
+    `);
+  }
 
   return db;
 }

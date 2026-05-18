@@ -14,11 +14,9 @@
     "seed-admin:create": "tsc && electron dist/scripts/seed-admin.js create"
   },
   "dependencies": {
-    "@ngrok/ngrok": "^1.4.1",
     "bcrypt": "^5.1.1",
     "better-sqlite3": "^9.6.0",
-    "express": "^4.19.2",
-    "serialport": "^12.0.0"
+    "express": "^4.19.2"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.0.3",

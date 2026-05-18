@@ -7,8 +7,8 @@ Robot arm-powered cinematic video booth. Guests interact via WhatsApp; operators
 - **Database:** SQLite via `better-sqlite3`
 - **Video processing:** FFmpeg (CLI child process)
 - **Camera:** ADB (CLI child process, Android only)
-- **Robot arm:** ESP32 over USB Serial (`serialport` npm package)
-- **Tunnel:** ngrok
+- **Robot arm:** ESP32 over WiFi/HTTP (native `fetch`, no npm binding)
+- **Tunnel:** Cloudflare Tunnel (`cloudflared` system binary, child process)
 - **Webhook server:** Express (embedded in Electron main process)
 
 ## Housekeeping
@@ -23,7 +23,7 @@ Robot arm-powered cinematic video booth. Guests interact via WhatsApp; operators
 - No hardcoded credentials or API tokens anywhere in source
 - All hardware calls (ADB, ESP32, FFmpeg) wrapped in try/catch — failures are logged, never crash the app
 - Log entries are structured: `{ timestamp, severity, module, message, metadata? }`
-- Passwords stored as bcrypt hashes; WhatsApp/ngrok credentials encrypted AES-256-GCM, key in OS keychain
+- Passwords stored as bcrypt hashes; WhatsApp/Cloudflare credentials encrypted AES-256-GCM, key in OS keychain
 
 ## Project Structure (target)
 ```
@@ -47,8 +47,6 @@ npm test          # Run test suite
 
 ## Full Specs
 - Project overview & scope: `@docs/overview.md`
-- **Build plan (phases + session checklists):** `@docs/plan.md`
-- **Live progress tracker:** `@docs/progress.md`
 - Architecture & context: `@docs/architecture.md`
 - Data models & schema: `@docs/data-models.md`
 - External integrations: `@docs/integrations.md`

@@ -325,7 +325,7 @@ async function mvHandleSave(): Promise<void> {
   const serialCommand = mvEl<HTMLInputElement>('mv-field-serial').value;
 
   if (!name) { mvSetFormError('Movement name is required.'); return; }
-  if (!serialCommand.trim()) { mvSetFormError('Serial command is required.'); return; }
+  if (!serialCommand.trim()) { mvSetFormError('HTTP command is required.'); return; }
 
   mvSetFormSaving(true);
 

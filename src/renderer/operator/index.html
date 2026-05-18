@@ -1701,30 +1701,6 @@
     .wa-save-btn:hover:not(:disabled) { background: #1d4ed8; }
     .wa-save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* ── ESP32 port scan results ───────────────────────────────────────────── */
-    #esp32-port-list {
-      margin: 8px 0 12px;
-      padding: 8px;
-      background: #111;
-      border-radius: 6px;
-      border: 1px solid #2a2a2a;
-    }
-    .esp32-port-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 8px;
-      background: #1a1a1a;
-      border-radius: 4px;
-      margin-bottom: 4px;
-      gap: 8px;
-    }
-    .esp32-port-row:last-child { margin-bottom: 0; }
-    .esp32-port-info { display: flex; flex-direction: column; gap: 2px; }
-    .esp32-port-path-label { font-family: monospace; font-size: 13px; color: #e0e0e0; }
-    .esp32-port-detail { font-size: 11px; color: #777; }
-    .esp32-no-ports { color: #777; font-size: 13px; padding: 4px 2px; margin: 0; }
-
     /* Eye-reveal wrapper for sensitive credential fields */
     .wa-reveal-wrap {
       position: relative;
@@ -1859,8 +1835,8 @@
             <span id="hw-esp32" class="hw-badge disconnected">DISCONNECTED</span>
           </div>
           <div class="hw-row">
-            <span class="hw-label">ngrok / WhatsApp</span>
-            <span id="hw-ngrok" class="hw-badge disconnected">DISCONNECTED</span>
+            <span class="hw-label">Cloudflare Tunnel</span>
+            <span id="hw-tunnel" class="hw-badge disconnected">DISCONNECTED</span>
           </div>
         </div>
 
@@ -2106,7 +2082,7 @@
                   <thead>
                     <tr>
                       <th>Name</th>
-                      <th>Serial Command</th>
+                      <th>HTTP Command</th>
                       <th>Preview</th>
                       <th>Actions</th>
                     </tr>
@@ -2130,10 +2106,10 @@
             </div>
 
             <div class="field">
-              <label for="mv-field-serial">Serial Command (ASCII)</label>
+              <label for="mv-field-serial">HTTP Command</label>
               <input id="mv-field-serial" type="text" autocomplete="off" spellcheck="false"
                      placeholder="e.g., SWEEP_SLOW" style="font-family:monospace" />
-              <span style="font-size:11px;color:#555">Sent verbatim to ESP32 over USB serial. Case-sensitive.</span>
+              <span style="font-size:11px;color:#555">Sent as the <code>cmd</code> parameter to the ESP32 HTTP endpoint. Case-sensitive.</span>
             </div>
 
             <div class="field mv-preview-section">
@@ -2348,7 +2324,7 @@
 
       </div><!-- /settings-panel-events -->
 
-      <!-- ── WhatsApp / ngrok Credentials panel ────────────────────────────── -->
+      <!-- ── WhatsApp / Cloudflare Tunnel Credentials panel ───────────────── -->
       <div id="settings-panel-whatsapp" class="settings-panel" style="display:none">
 
         <div class="settings-toolbar">
@@ -2396,37 +2372,39 @@
 
               <div class="field">
                 <label for="wa-webhook-url">Webhook URL
-                  <span class="wa-field-note">(auto-generated, read-only)</span>
+                  <span class="wa-field-note">(read-only — set once in Cloudflare dashboard)</span>
                 </label>
                 <div class="wa-readonly-row">
                   <input id="wa-webhook-url" type="text" readonly tabindex="-1" class="wa-readonly-input"
-                         placeholder="Starts after ngrok connects…" />
+                         placeholder="Derived from public hostname below…" />
                   <button id="wa-copy-btn" class="wa-copy-btn" type="button">Copy</button>
                 </div>
-                <span class="wa-field-note wa-url-note">Updates whenever ngrok reconnects.</span>
+                <span class="wa-field-note wa-url-note">Register this URL as the webhook in Meta's developer portal.</span>
               </div>
             </div><!-- /wa-card left -->
 
-            <!-- Right card: ngrok Tunnel -->
+            <!-- Right card: Cloudflare Tunnel -->
             <div class="wa-card">
-              <div class="wa-card-title">ngrok Tunnel</div>
+              <div class="wa-card-title">Cloudflare Tunnel</div>
 
               <div class="field">
                 <div class="wa-label-row">
-                  <label for="wa-ngrok-auth-token">Auth Token</label>
-                  <span id="wa-ngrok-token-set-badge" class="wa-set-badge wa-set-badge--empty">Not set</span>
+                  <label for="wa-cf-token">Tunnel Token</label>
+                  <span id="wa-cf-token-set-badge" class="wa-set-badge wa-set-badge--empty">Not set</span>
                 </div>
                 <div class="wa-reveal-wrap">
-                  <input id="wa-ngrok-auth-token" type="password" autocomplete="off"
+                  <input id="wa-cf-token" type="password" autocomplete="off"
                          placeholder="Enter new token to replace" />
-                  <button id="wa-eye-ngrok-token" class="wa-eye-btn" type="button" title="Reveal value"></button>
+                  <button id="wa-eye-cf-token" class="wa-eye-btn" type="button" title="Reveal value"></button>
                 </div>
+                <span class="wa-field-note">Obtain from Cloudflare Zero Trust → Networks → Tunnels.</span>
               </div>
 
               <div class="field">
-                <label for="wa-ngrok-domain">Static Domain</label>
-                <input id="wa-ngrok-domain" type="text" autocomplete="off"
-                       placeholder="e.g. videobooth-events.ngrok.io" />
+                <label for="wa-cf-hostname">Public Hostname</label>
+                <input id="wa-cf-hostname" type="text" autocomplete="off"
+                       placeholder="e.g. booth.example.com" />
+                <span class="wa-field-note">The CNAME you configured in Cloudflare DNS for this tunnel.</span>
               </div>
 
               <div class="wa-status-row">
@@ -2434,10 +2412,9 @@
                 <span id="wa-tunnel-status-badge" class="hw-badge disconnected">OFFLINE</span>
               </div>
 
-              <!-- Warning note lives inside the ngrok card -->
               <div class="wa-warning-note">
-                Saving restarts the ngrok tunnel (~2 s downtime).
-                Webhook URL will update; in-flight WhatsApp messages may fail.
+                Saving restarts the cloudflared process (~2 s downtime).
+                The webhook URL is fixed — no Meta reconfiguration needed.
               </div>
             </div><!-- /wa-card right -->
 
@@ -2459,11 +2436,11 @@
 
       </div><!-- /settings-panel-whatsapp -->
 
-      <!-- ── ESP32 Serial Port panel ───────────────────────────────────────── -->
+      <!-- ── ESP32 WiFi/HTTP panel ─────────────────────────────────────────── -->
       <div id="settings-panel-esp32" class="settings-panel" style="display:none">
 
         <div class="settings-toolbar">
-          <span class="settings-heading">ESP32 Robot Arm — Serial Port</span>
+          <span class="settings-heading">ESP32 Robot Arm — WiFi Connection</span>
         </div>
 
         <div class="wa-config-content">
@@ -2471,25 +2448,20 @@
           <div class="wa-cards-row">
 
             <div class="wa-card">
-              <div class="wa-card-title">Serial Connection</div>
+              <div class="wa-card-title">Network Connection</div>
 
               <div class="field">
-                <label for="esp32-port-path">Port Path</label>
-                <div style="display:flex;gap:8px;align-items:center">
-                  <input id="esp32-port-path" type="text" autocomplete="off"
-                         placeholder="e.g. /dev/ttyUSB0" style="flex:1" />
-                  <button id="esp32-scan-btn" class="wa-copy-btn" type="button">Scan Ports</button>
-                </div>
-                <span class="wa-field-note">USB serial path to the ESP32. Case-sensitive.</span>
+                <label for="esp32-host">ESP32 Host</label>
+                <input id="esp32-host" type="text" autocomplete="off"
+                       placeholder="e.g. 192.168.1.100" />
+                <span class="wa-field-note">IP address or hostname of the ESP32 on the local WiFi network.</span>
               </div>
 
-              <div id="esp32-port-list" style="display:none"></div>
-
               <div class="field">
-                <label for="esp32-baud-rate">Baud Rate</label>
-                <input id="esp32-baud-rate" type="number" autocomplete="off"
-                       placeholder="115200" style="max-width:160px" />
-                <span class="wa-field-note">Must match the firmware. Default: 115200.</span>
+                <label for="esp32-port">HTTP Port</label>
+                <input id="esp32-port" type="number" autocomplete="off"
+                       placeholder="80" style="max-width:160px" />
+                <span class="wa-field-note">Port the ESP32 HTTP server listens on. Default: 80.</span>
               </div>
 
               <div class="wa-status-row">
@@ -2503,11 +2475,12 @@
 
           <div class="wa-bottom-row">
             <div class="wa-security-note">
-              Port config is stored in the local SQLite database.
+              WiFi config is stored in the local SQLite database.
               Changes take effect on the next session command — no app restart required.
             </div>
             <div class="wa-bottom-right">
               <div id="esp32-message" class="wa-message"></div>
+              <button id="esp32-test-btn" class="wa-copy-btn" type="button" style="margin-right:8px">Test Connection</button>
               <button id="esp32-save-btn" class="wa-save-btn" type="button">Save</button>
             </div>
           </div>

@@ -26,7 +26,6 @@ import type {
   WhatsAppConfigReveal,
   Esp32ConfigDisplay,
   Esp32ConfigSaveData,
-  SerialPortInfo,
 } from '../shared/types';
 
 contextBridge.exposeInMainWorld('videobooth', {
@@ -171,7 +170,7 @@ contextBridge.exposeInMainWorld('videobooth', {
     getStatus: (
       token: string,
     ): Promise<{ status: 'ACTIVE' | 'OFFLINE'; webhookUrl: string }> =>
-      ipcRenderer.invoke(IpcChannels.NGROK_STATUS, token),
+      ipcRenderer.invoke(IpcChannels.TUNNEL_STATUS, token),
   },
 
   esp32Config: {
@@ -184,8 +183,8 @@ contextBridge.exposeInMainWorld('videobooth', {
     ): Promise<{ success: boolean; error?: string }> =>
       ipcRenderer.invoke(IpcChannels.ESP32_CONFIG_SAVE, token, data),
 
-    scanPorts: (token: string): Promise<{ ports: SerialPortInfo[]; error?: string }> =>
-      ipcRenderer.invoke(IpcChannels.ESP32_CONFIG_SCAN_PORTS, token),
+    testConnection: (token: string): Promise<{ reachable: boolean; error?: string }> =>
+      ipcRenderer.invoke(IpcChannels.ESP32_CONFIG_TEST, token),
   },
 
   kiosk: {

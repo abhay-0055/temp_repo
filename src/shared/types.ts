@@ -126,7 +126,7 @@ export type HardwareStatus = 'connected' | 'disconnected' | 'error';
 export interface HardwareStatusUpdate {
   adb: HardwareStatus;
   esp32: HardwareStatus;
-  ngrok: HardwareStatus;
+  tunnel: HardwareStatus;
 }
 
 export interface SessionCounts {
@@ -248,9 +248,9 @@ export interface WhatsAppConfigDisplay {
   phoneNumberId: string;
   webhookVerifyTokenSet: boolean;
   webhookVerifyTokenLength: number;
-  ngrokAuthTokenSet: boolean;
-  ngrokAuthTokenLength: number;
-  ngrokStaticDomain: string;
+  cfTunnelTokenSet: boolean;
+  cfTunnelTokenLength: number;
+  cfTunnelHostname: string;
   webhookUrl: string;
   tunnelStatus: 'ACTIVE' | 'OFFLINE';
 }
@@ -259,7 +259,7 @@ export interface WhatsAppConfigDisplay {
 export interface WhatsAppConfigReveal {
   accessToken: string;
   webhookVerifyToken: string;
-  ngrokAuthToken: string;
+  cfTunnelToken: string;
 }
 
 /**
@@ -270,25 +270,18 @@ export interface WhatsAppConfigSaveData {
   accessToken: string;
   phoneNumberId: string;
   webhookVerifyToken: string;
-  ngrokAuthToken: string;
-  ngrokStaticDomain: string;
+  cfTunnelToken: string;
+  cfTunnelHostname: string;
 }
 
 /** Returned by ESP32_CONFIG_GET. */
 export interface Esp32ConfigDisplay {
-  portPath: string;
-  baudRate: number;
+  host: string;
+  port: number;
 }
 
 /** Sent by ESP32_CONFIG_SAVE. */
 export interface Esp32ConfigSaveData {
-  portPath: string;
-  baudRate: number;
-}
-
-/** A single serial port entry returned by ESP32_CONFIG_SCAN_PORTS. */
-export interface SerialPortInfo {
-  path: string;
-  manufacturer?: string;
-  serialNumber?: string;
+  host: string;
+  port: number;
 }

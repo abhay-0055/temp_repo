@@ -74,15 +74,13 @@ export const IpcChannels = {
   ASSET_REMOVE:             'asset:remove',
   ASSET_UPLOAD_MOVEMENT_PREVIEW: 'asset:upload-movement-preview',
 
-  // --- ngrok tunnel ---
-  NGROK_STATUS:             'ngrok:status',
-  NGROK_START:              'ngrok:start',
-  NGROK_STOP:               'ngrok:stop',
+  // --- Cloudflare tunnel ---
+  TUNNEL_STATUS:            'tunnel:status',
 
-  // --- Settings: ESP32 serial port ---
+  // --- Settings: ESP32 WiFi/HTTP ---
   ESP32_CONFIG_GET:         'esp32-config:get',
   ESP32_CONFIG_SAVE:        'esp32-config:save',
-  ESP32_CONFIG_SCAN_PORTS:  'esp32-config:scan-ports',
+  ESP32_CONFIG_TEST:        'esp32-config:test',
 } as const;
 
 export type IpcChannel = typeof IpcChannels[keyof typeof IpcChannels];

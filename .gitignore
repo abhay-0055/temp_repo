@@ -40,3 +40,9 @@ logs/
 .npm/
 .eslintcache
 .tsbuildinfo
+
+# Downloaded installer binaries
+*.deb
+*.rpm
+*.exe
+*.pkg

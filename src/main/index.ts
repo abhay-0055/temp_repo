@@ -7,7 +7,7 @@ import { logger } from './services/logger';
 import { startWebhookServer } from './services/webhook-server';
 import { startHardwarePolling, stopHardwarePolling } from './services/hardware-status';
 import { initSessionManager } from './services/session-manager';
-import { startNgrok } from './services/ngrok-service';
+import { startTunnel, stopTunnel } from './services/tunnel-service';
 import { registerIpcHandlers } from './ipc';
 import { createOperatorWindow, getOperatorWindow } from './windows';
 
@@ -21,6 +21,13 @@ protocol.registerSchemesAsPrivileged([
 // ~/.config/videobooth/ rather than ~/.config/Electron/ when launched via
 // `npx electron dist/main/index.js` during development.
 app.name = 'videobooth';
+
+// On Linux, safeStorage requires GNOME Keyring or KWallet. Fall back to the
+// Chromium "basic" password store so safeStorage.isEncryptionAvailable()
+// returns true in environments without a running keyring service.
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('password-store', 'basic');
+}
 
 const MODULE = 'Main';
 
@@ -111,9 +118,11 @@ async function onReady(): Promise<void> {
   initSessionManager();
   logger.info(MODULE, 'Session manager initialised');
 
-  // Start ngrok tunnel if credentials are already configured (non-fatal)
-  startNgrok().catch((err) => {
-    logger.error(MODULE, 'ngrok auto-start failed', {
+  // Start Cloudflare tunnel if credentials are already configured (non-fatal).
+  // Rejects only when cloudflared binary is not on PATH; status updates live
+  // via HW_STATUS_UPDATE as the tunnel connects asynchronously.
+  startTunnel().catch((err) => {
+    logger.error(MODULE, 'Cloudflare tunnel auto-start failed', {
       error: err instanceof Error ? err.message : String(err),
     });
   });
@@ -131,8 +140,13 @@ app.whenReady().then(onReady).catch((err) => {
   app.quit();
 });
 
-app.on('window-all-closed', () => {
+app.on('will-quit', () => {
+  // Kill the cloudflared child process on app exit to avoid zombie processes.
+  void stopTunnel();
   stopHardwarePolling();
+});
+
+app.on('window-all-closed', () => {
   // On macOS, apps stay in the dock until explicitly quit
   if (process.platform !== 'darwin') app.quit();
 });

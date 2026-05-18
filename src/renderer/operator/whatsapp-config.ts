@@ -1,5 +1,5 @@
 /**
- * WhatsApp / ngrok credentials sub-tab renderer — FR-18 (Admin only).
+ * WhatsApp / Cloudflare Tunnel credentials sub-tab renderer — FR-18 (Admin only).
  * Script-mode TypeScript (no import/export) — compiled to plain browser JS by tsc.
  * Exposes `setupWhatsappSubTab()` on window for dashboard.ts to call after login.
  */
@@ -14,9 +14,9 @@ interface WhatsAppConfigDisplay {
   phoneNumberId: string;
   webhookVerifyTokenSet: boolean;
   webhookVerifyTokenLength: number;
-  ngrokAuthTokenSet: boolean;
-  ngrokAuthTokenLength: number;
-  ngrokStaticDomain: string;
+  cfTunnelTokenSet: boolean;
+  cfTunnelTokenLength: number;
+  cfTunnelHostname: string;
   webhookUrl: string;
   tunnelStatus: 'ACTIVE' | 'OFFLINE';
 }
@@ -25,14 +25,14 @@ interface WhatsAppConfigSaveData {
   accessToken: string;
   phoneNumberId: string;
   webhookVerifyToken: string;
-  ngrokAuthToken: string;
-  ngrokStaticDomain: string;
+  cfTunnelToken: string;
+  cfTunnelHostname: string;
 }
 
 interface WhatsAppConfigReveal {
   accessToken: string;
   webhookVerifyToken: string;
-  ngrokAuthToken: string;
+  cfTunnelToken: string;
 }
 
 interface VbSession { token: string; role: string; }
@@ -40,7 +40,7 @@ interface VbSession { token: string; role: string; }
 interface WaHwStatusUpdate {
   adb: 'connected' | 'disconnected' | 'error';
   esp32: 'connected' | 'disconnected' | 'error';
-  ngrok: 'connected' | 'disconnected' | 'error';
+  tunnel: 'connected' | 'disconnected' | 'error';
 }
 
 interface WaConfigBridge {
@@ -110,8 +110,8 @@ let isSaving = false;
 // Plaintext values fetched on first reveal; cleared on each applyConfig (re-load)
 let revealedValues: WhatsAppConfigReveal | null = null;
 
-type RevealKey = 'access' | 'verify' | 'ngrok';
-const revealState: Record<RevealKey, boolean> = { access: false, verify: false, ngrok: false };
+type RevealKey = 'access' | 'verify' | 'cfToken';
+const revealState: Record<RevealKey, boolean> = { access: false, verify: false, cfToken: false };
 
 // ---------------------------------------------------------------------------
 // Eye icons (Feather-style SVG)
@@ -139,23 +139,23 @@ async function waLoad(): Promise<void> {
 function applyConfig(cfg: WhatsAppConfigDisplay): void {
   // Clear cached reveal values whenever config is (re)loaded
   revealedValues = null;
-  revealState.access = false;
-  revealState.verify = false;
-  revealState.ngrok = false;
+  revealState.access  = false;
+  revealState.verify  = false;
+  revealState.cfToken = false;
 
   // Update set-badges
-  setFieldBadge('wa-access-token-set-badge', cfg.accessTokenSet);
-  setFieldBadge('wa-verify-token-set-badge', cfg.webhookVerifyTokenSet);
-  setFieldBadge('wa-ngrok-token-set-badge', cfg.ngrokAuthTokenSet);
+  setFieldBadge('wa-access-token-set-badge',  cfg.accessTokenSet);
+  setFieldBadge('wa-verify-token-set-badge',  cfg.webhookVerifyTokenSet);
+  setFieldBadge('wa-cf-token-set-badge',      cfg.cfTunnelTokenSet);
 
   // Populate non-sensitive fields
-  (waEl('wa-phone-number-id') as HTMLInputElement).value = cfg.phoneNumberId;
-  (waEl('wa-ngrok-domain') as HTMLInputElement).value = cfg.ngrokStaticDomain;
+  (waEl('wa-phone-number-id') as HTMLInputElement).value  = cfg.phoneNumberId;
+  (waEl('wa-cf-hostname') as HTMLInputElement).value      = cfg.cfTunnelHostname;
 
   // Show masked placeholder for configured fields; blank if not yet set
-  resetFieldToMasked('wa-access-token',    'wa-eye-access-token', cfg.accessTokenSet,        cfg.accessTokenLength);
-  resetFieldToMasked('wa-verify-token',    'wa-eye-verify-token', cfg.webhookVerifyTokenSet,  cfg.webhookVerifyTokenLength);
-  resetFieldToMasked('wa-ngrok-auth-token', 'wa-eye-ngrok-token', cfg.ngrokAuthTokenSet,      cfg.ngrokAuthTokenLength);
+  resetFieldToMasked('wa-access-token',  'wa-eye-access-token',  cfg.accessTokenSet,        cfg.accessTokenLength);
+  resetFieldToMasked('wa-verify-token',  'wa-eye-verify-token',  cfg.webhookVerifyTokenSet,  cfg.webhookVerifyTokenLength);
+  resetFieldToMasked('wa-cf-token',      'wa-eye-cf-token',      cfg.cfTunnelTokenSet,       cfg.cfTunnelTokenLength);
 
   // Update webhook URL
   (waEl('wa-webhook-url') as HTMLInputElement).value = cfg.webhookUrl;
@@ -168,9 +168,9 @@ function applyConfig(cfg: WhatsAppConfigDisplay): void {
 
 function resetFieldToMasked(inputId: string, eyeId: string, isSet: boolean, length: number): void {
   const input = document.getElementById(inputId) as HTMLInputElement | null;
-  const eye = document.getElementById(eyeId) as HTMLButtonElement | null;
+  const eye   = document.getElementById(eyeId)   as HTMLButtonElement | null;
   if (input) {
-    input.type = 'password';
+    input.type  = 'password';
     input.value = isSet ? makeMask(length) : '';
   }
   if (eye) {
@@ -185,17 +185,17 @@ async function toggleReveal(key: RevealKey): Promise<void> {
   if (!sess) return;
 
   const fieldMap: Record<RevealKey, { inputId: string; eyeId: string; getValue: () => string }> = {
-    access: { inputId: 'wa-access-token',    eyeId: 'wa-eye-access-token', getValue: () => revealedValues?.accessToken ?? '' },
-    verify: { inputId: 'wa-verify-token',    eyeId: 'wa-eye-verify-token', getValue: () => revealedValues?.webhookVerifyToken ?? '' },
-    ngrok:  { inputId: 'wa-ngrok-auth-token', eyeId: 'wa-eye-ngrok-token',  getValue: () => revealedValues?.ngrokAuthToken ?? '' },
+    access:  { inputId: 'wa-access-token', eyeId: 'wa-eye-access-token', getValue: () => revealedValues?.accessToken       ?? '' },
+    verify:  { inputId: 'wa-verify-token', eyeId: 'wa-eye-verify-token', getValue: () => revealedValues?.webhookVerifyToken ?? '' },
+    cfToken: { inputId: 'wa-cf-token',     eyeId: 'wa-eye-cf-token',     getValue: () => revealedValues?.cfTunnelToken      ?? '' },
   };
 
   const { inputId, eyeId, getValue } = fieldMap[key];
   const input = document.getElementById(inputId) as HTMLInputElement | null;
-  const eye = document.getElementById(eyeId) as HTMLButtonElement | null;
+  const eye   = document.getElementById(eyeId)   as HTMLButtonElement | null;
 
   if (revealState[key]) {
-    // Currently revealed — hide it, using the exact plaintext length for the mask
+    // Currently revealed — hide it
     revealState[key] = false;
     const currentPlain = getValue();
     if (input) { input.type = 'password'; input.value = makeMask(currentPlain.length); }
@@ -205,7 +205,7 @@ async function toggleReveal(key: RevealKey): Promise<void> {
 
   // Not yet revealed — fetch if needed then show
   if (!revealedValues) {
-    const eyeAll = ['wa-eye-access-token', 'wa-eye-verify-token', 'wa-eye-ngrok-token'];
+    const eyeAll = ['wa-eye-access-token', 'wa-eye-verify-token', 'wa-eye-cf-token'];
     eyeAll.forEach((id) => { const b = document.getElementById(id); if (b) b.setAttribute('disabled', ''); });
     try {
       revealedValues = await waApi().reveal(sess.token);
@@ -256,17 +256,17 @@ async function waHandleSave(): Promise<void> {
   const sess = waSession();
   if (!sess) return;
 
-  const rawAccessToken    = (waEl('wa-access-token') as HTMLInputElement).value;
-  const rawVerifyToken    = (waEl('wa-verify-token') as HTMLInputElement).value;
-  const rawNgrokAuthToken = (waEl('wa-ngrok-auth-token') as HTMLInputElement).value;
+  const rawAccessToken = (waEl('wa-access-token') as HTMLInputElement).value;
+  const rawVerifyToken = (waEl('wa-verify-token') as HTMLInputElement).value;
+  const rawCfToken     = (waEl('wa-cf-token') as HTMLInputElement).value;
 
   // If the field still contains only bullet characters, treat as "keep existing" (send empty)
-  const accessToken    = isMasked(rawAccessToken)    ? '' : rawAccessToken;
-  const verifyToken    = isMasked(rawVerifyToken)    ? '' : rawVerifyToken;
-  const ngrokAuthToken = isMasked(rawNgrokAuthToken) ? '' : rawNgrokAuthToken;
+  const accessToken = isMasked(rawAccessToken) ? '' : rawAccessToken;
+  const verifyToken = isMasked(rawVerifyToken) ? '' : rawVerifyToken;
+  const cfToken     = isMasked(rawCfToken)     ? '' : rawCfToken;
 
-  const phoneNumberId  = (waEl('wa-phone-number-id') as HTMLInputElement).value.trim();
-  const ngrokDomain    = (waEl('wa-ngrok-domain') as HTMLInputElement).value.trim();
+  const phoneNumberId    = (waEl('wa-phone-number-id') as HTMLInputElement).value.trim();
+  const cfTunnelHostname = (waEl('wa-cf-hostname') as HTMLInputElement).value.trim();
 
   isSaving = true;
   const btn = waEl('wa-save-btn') as HTMLButtonElement;
@@ -279,22 +279,19 @@ async function waHandleSave(): Promise<void> {
       accessToken,
       phoneNumberId,
       webhookVerifyToken: verifyToken,
-      ngrokAuthToken,
-      ngrokStaticDomain: ngrokDomain,
+      cfTunnelToken: cfToken,
+      cfTunnelHostname,
     });
 
     if (result.success) {
-      // Update the webhook URL field with the new URL
       (waEl('wa-webhook-url') as HTMLInputElement).value = result.webhookUrl;
 
       if (result.error) {
-        // Saved to DB but ngrok had an issue
         showError(result.error);
       } else {
-        showSuccess('Credentials saved. ngrok tunnel restarted.');
+        showSuccess('Credentials saved. Cloudflare tunnel restarting…');
       }
 
-      // Reload to refresh set-badges
       void waLoad();
     } else {
       showError(result.error ?? 'Save failed.');
@@ -353,26 +350,20 @@ function clearMessages(): void {
 // ---------------------------------------------------------------------------
 
 function setupWhatsappSubTab(): void {
-  // Sub-tab button
   document.getElementById('settings-subtab-whatsapp')?.addEventListener('click', activateWhatsappPanel);
 
-  // Save button
   document.getElementById('wa-save-btn')?.addEventListener('click', () => { void waHandleSave(); });
-
-  // Copy webhook URL button
   document.getElementById('wa-copy-btn')?.addEventListener('click', handleCopyWebhookUrl);
 
-  // Eye reveal buttons
   document.getElementById('wa-eye-access-token')?.addEventListener('click', () => { void toggleReveal('access'); });
   document.getElementById('wa-eye-verify-token')?.addEventListener('click', () => { void toggleReveal('verify'); });
-  document.getElementById('wa-eye-ngrok-token')?.addEventListener('click', () => { void toggleReveal('ngrok'); });
+  document.getElementById('wa-eye-cf-token')?.addEventListener('click',     () => { void toggleReveal('cfToken'); });
 
   // Update tunnel status badge whenever HW_STATUS_UPDATE fires
   waDashApi().onHwStatus((status: WaHwStatusUpdate) => {
-    // Only update if the whatsapp panel is currently visible
     const panel = document.getElementById('settings-panel-whatsapp');
     if (!panel || panel.style.display === 'none') return;
-    const tunnelStatus = status.ngrok === 'connected' ? 'ACTIVE' : 'OFFLINE';
+    const tunnelStatus = status.tunnel === 'connected' ? 'ACTIVE' : 'OFFLINE';
     setTunnelStatus(tunnelStatus);
   });
 }

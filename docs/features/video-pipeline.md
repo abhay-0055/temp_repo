@@ -16,11 +16,13 @@ Two-pass video processing: normalise → slow-motion → logo overlays (up to 3)
 - Processed, compressed video file ready for WhatsApp delivery
 
 ### Pipeline Steps
-1. Normalise to 1080px height
-2. Apply slow-motion via `setpts` multiplier (`PTS*{1/slow_motion_factor}` + `atempo` for audio)
-3. Composite up to 3 PNG logo overlays using `overlay` filter at event-configured pixel positions
-4. Mix background music MP3 using `amix` or `amerge`
-5. Compress output to stay within WhatsApp media file size cap
+1. Normalise to exactly **1080×1920** (9:16 portrait): `scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2` — non-9:16 sources get black-bar padding; output is always exactly 1080×1920 so logo x/y/w/h coordinates stored in the settings canvas (1080×1920 space) map 1:1 to the rendered video frame.
+2. Apply slow-motion via `setpts` multiplier (`PTS*{1/slow_motion_factor}` + `atempo` for audio); `atempo` values outside `[0.5, 2.0]` are split into multiple chained filters whose product equals the target factor.
+3. Composite up to 3 PNG logo overlays using `overlay` filter at event-configured pixel positions; a logo slot is skipped if any of its four dimensions or path is null.
+4. Mix background music MP3; add `-shortest` to pass 2 so output stops at the video end (not the music file's full duration).
+5. Two-pass H.264 encode targeting **88% of the 16 MB WhatsApp cap** (`TARGET_SIZE_BYTES`). `ffprobe` reads input duration first; target bitrate = `(TARGET_SIZE_BYTES × 8 / output_duration) − 128 kbps audio`, floored at 200 kbps. Pass 2 uses `-maxrate 1.1×` and `-bufsize 1×` the target video bitrate to prevent burst encoding from exceeding the cap.
+
+> **Size-cap tuning rationale:** Two-pass libx264 + MP4 container overhead (moov atom, index tables) overshoots the average-bitrate target by 3–8%, and short clips (< 15 s) overshoot more. 88% headroom (~1.9 MB on a 16 MB budget) absorbs this. A loose maxrate (1.5×) or large bufsize (2×) lets the encoder burst on logo-composited sections and blow the cap; 1.1× / 1× keeps distribution tight.
 
 ### Constraints
 - **All parameters from event config — zero hardcoded values**

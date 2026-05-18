@@ -1,5 +1,5 @@
 /**
- * ESP32 serial port configuration sub-tab renderer (Admin only).
+ * ESP32 WiFi/HTTP configuration sub-tab renderer (Admin only).
  * Script-mode TypeScript (no import/export) — compiled to plain browser JS by tsc.
  * Exposes `setupEsp32SubTab()` on window for dashboard.ts to call after login.
  */
@@ -9,19 +9,13 @@
 // ---------------------------------------------------------------------------
 
 interface Esp32ConfigDisplay {
-  portPath: string;
-  baudRate: number;
+  host: string;
+  port: number;
 }
 
 interface Esp32ConfigSaveData {
-  portPath: string;
-  baudRate: number;
-}
-
-interface SerialPortInfo {
-  path: string;
-  manufacturer?: string;
-  serialNumber?: string;
+  host: string;
+  port: number;
 }
 
 interface VbSession { token: string; role: string; }
@@ -29,13 +23,13 @@ interface VbSession { token: string; role: string; }
 interface Esp32HwStatus {
   adb: 'connected' | 'disconnected' | 'error';
   esp32: 'connected' | 'disconnected' | 'error';
-  ngrok: 'connected' | 'disconnected' | 'error';
+  tunnel: 'connected' | 'disconnected' | 'error';
 }
 
 interface Esp32ConfigBridge {
   get(token: string): Promise<Esp32ConfigDisplay>;
   save(token: string, data: Esp32ConfigSaveData): Promise<{ success: boolean; error?: string }>;
-  scanPorts(token: string): Promise<{ ports: SerialPortInfo[]; error?: string }>;
+  testConnection(token: string): Promise<{ reachable: boolean; error?: string }>;
 }
 
 interface Esp32DashBridge {
@@ -90,7 +84,7 @@ function activateEsp32Panel(): void {
 // ---------------------------------------------------------------------------
 
 let esp32IsSaving = false;
-let esp32IsScanning = false;
+let esp32IsTesting = false;
 
 // ---------------------------------------------------------------------------
 // Load config
@@ -108,79 +102,40 @@ async function esp32Load(): Promise<void> {
 }
 
 function esp32ApplyConfig(cfg: Esp32ConfigDisplay): void {
-  (esp32El('esp32-port-path') as HTMLInputElement).value = cfg.portPath;
-  (esp32El('esp32-baud-rate') as HTMLInputElement).value = String(cfg.baudRate);
+  (esp32El('esp32-host') as HTMLInputElement).value = cfg.host;
+  (esp32El('esp32-port') as HTMLInputElement).value = String(cfg.port);
   esp32ClearMessages();
-  esp32ClearPortList();
 }
 
 // ---------------------------------------------------------------------------
-// Scan ports
+// Test connection
 // ---------------------------------------------------------------------------
 
-async function esp32HandleScan(): Promise<void> {
-  if (esp32IsScanning) return;
+async function esp32HandleTest(): Promise<void> {
+  if (esp32IsTesting) return;
   const sess = esp32Session();
   if (!sess) return;
 
-  esp32IsScanning = true;
-  const btn = esp32El('esp32-scan-btn') as HTMLButtonElement;
+  esp32IsTesting = true;
+  const btn = esp32El('esp32-test-btn') as HTMLButtonElement;
   btn.disabled = true;
-  btn.textContent = 'Scanning…';
-  esp32ClearPortList();
+  btn.textContent = 'Testing…';
   esp32ClearMessages();
 
   try {
-    const result = await esp32Api().scanPorts(sess.token);
-
-    if (result.error) {
-      esp32ShowError(`Scan failed: ${result.error}`);
-      return;
+    const result = await esp32Api().testConnection(sess.token);
+    if (result.reachable) {
+      esp32ShowSuccess('ESP32 is reachable — connection OK.');
+    } else {
+      esp32ShowError('ESP32 did not respond. Check host/port and firmware.');
     }
-
-    if (result.ports.length === 0) {
-      esp32ShowPortList('<p class="esp32-no-ports">No USB serial ports detected.</p>');
-      return;
-    }
-
-    const rows = result.ports
-      .map((p) => {
-        const detail = [p.manufacturer, p.serialNumber].filter(Boolean).join(' · ');
-        return `<div class="esp32-port-row">
-          <div class="esp32-port-info">
-            <span class="esp32-port-path-label">${p.path}</span>
-            ${detail ? `<span class="esp32-port-detail">${detail}</span>` : ''}
-          </div>
-          <button class="esp32-use-btn wa-copy-btn" type="button" data-path="${p.path}">Use</button>
-        </div>`;
-      })
-      .join('');
-
-    esp32ShowPortList(rows);
-
-    document.querySelectorAll<HTMLButtonElement>('.esp32-use-btn').forEach((useBtn) => {
-      useBtn.addEventListener('click', () => {
-        const p = useBtn.getAttribute('data-path');
-        if (p) (esp32El('esp32-port-path') as HTMLInputElement).value = p;
-      });
-    });
   } catch (err) {
-    esp32ShowError(`Scan failed: ${(err as Error).message}`);
+    esp32ShowError(`Test failed: ${(err as Error).message}`);
   } finally {
-    esp32IsScanning = false;
+    esp32IsTesting = false;
     btn.disabled = false;
-    btn.textContent = 'Scan Ports';
+    btn.textContent = 'Test Connection';
   }
-}
-
-function esp32ShowPortList(html: string): void {
-  const el = document.getElementById('esp32-port-list');
-  if (el) { el.innerHTML = html; el.style.display = 'block'; }
-}
-
-function esp32ClearPortList(): void {
-  const el = document.getElementById('esp32-port-list');
-  if (el) { el.innerHTML = ''; el.style.display = 'none'; }
 }
 
 // ---------------------------------------------------------------------------
@@ -192,8 +147,13 @@ async function esp32HandleSave(): Promise<void> {
   const sess = esp32Session();
   if (!sess) return;
 
-  const portPath = (esp32El('esp32-port-path') as HTMLInputElement).value.trim();
-  const baudRate = parseInt((esp32El('esp32-baud-rate') as HTMLInputElement).value.trim(), 10) || 115200;
+  const host = (esp32El('esp32-host') as HTMLInputElement).value.trim();
+  const port = parseInt((esp32El('esp32-port') as HTMLInputElement).value.trim(), 10) || 80;
+
+  if (!host) {
+    esp32ShowError('Host is required.');
+    return;
+  }
 
   esp32IsSaving = true;
   const btn = esp32El('esp32-save-btn') as HTMLButtonElement;
@@ -202,7 +162,7 @@ async function esp32HandleSave(): Promise<void> {
   esp32ClearMessages();
 
   try {
-    const result = await esp32Api().save(sess.token, { portPath, baudRate });
+    const result = await esp32Api().save(sess.token, { host, port });
     if (result.success) {
       esp32ShowSuccess('ESP32 configuration saved.');
     } else {
@@ -265,7 +225,7 @@ function esp32ClearMessages(): void {
 function setupEsp32SubTab(): void {
   document.getElementById('settings-subtab-esp32')?.addEventListener('click', activateEsp32Panel);
   document.getElementById('esp32-save-btn')?.addEventListener('click', () => { void esp32HandleSave(); });
-  document.getElementById('esp32-scan-btn')?.addEventListener('click', () => { void esp32HandleScan(); });
+  document.getElementById('esp32-test-btn')?.addEventListener('click', () => { void esp32HandleTest(); });
 
   esp32DashApi().onHwStatus((status: Esp32HwStatus) => {
     const panel = document.getElementById('settings-panel-esp32');

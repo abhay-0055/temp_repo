@@ -6,11 +6,10 @@
  */
 import { execFile } from 'child_process';
 import { BrowserWindow } from 'electron';
-import { SerialPort } from 'serialport';
 import type { HardwareStatus, HardwareStatusUpdate } from '../../shared/types';
 import { IpcChannels } from '../../shared/ipc-channels';
 import { logger } from './logger';
-import { getConfiguredPortPath } from './esp32-controller';
+import { pingEsp32 } from './esp32-controller';
 
 const MODULE = 'Hardware';
 const POLL_INTERVAL_MS = 3000;
@@ -25,7 +24,7 @@ let lastAdbStatus: HardwareStatus = 'disconnected';
 let lastStatus: HardwareStatusUpdate = {
   adb: 'disconnected',
   esp32: 'disconnected',
-  ngrok: 'disconnected',
+  tunnel: 'disconnected',
 };
 
 // ---------------------------------------------------------------------------
@@ -50,39 +49,17 @@ function checkAdb(): Promise<HardwareStatus> {
   });
 }
 
-function checkEsp32(): Promise<HardwareStatus> {
-  return SerialPort.list()
-    .then((ports) => {
-      const configuredPath = getConfiguredPortPath();
-
-      if (configuredPath) {
-        // Check whether the specifically configured port is present.
-        const found = ports.some((p) => p.path === configuredPath);
-        return found ? ('connected' as HardwareStatus) : ('disconnected' as HardwareStatus);
-      }
-
-      // No port configured yet — fall back to detecting any USB serial adapter.
-      // On Linux: /dev/ttyUSB* or /dev/ttyACM*; macOS: /dev/cu.usb*; Windows: COM*
-      const usbSerial = ports.filter(
-        (p) =>
-          p.path.includes('ttyUSB') ||
-          p.path.includes('ttyACM') ||
-          /COM\d+/i.test(p.path) ||
-          p.path.includes('cu.usb'),
-      );
-      return usbSerial.length > 0
-        ? ('connected' as HardwareStatus)
-        : ('disconnected' as HardwareStatus);
-    })
-    .catch(() => 'disconnected' as HardwareStatus);
+async function checkEsp32(): Promise<HardwareStatus> {
+  const reachable = await pingEsp32();
+  return reachable ? 'connected' : 'disconnected';
 }
 
 /**
- * Called by ngrok-service whenever the tunnel connects or disconnects.
+ * Called by tunnel-service whenever the Cloudflare tunnel connects or disconnects.
  * Updates lastStatus and immediately broadcasts to all windows.
  */
-export function setNgrokStatus(status: HardwareStatus): void {
-  lastStatus = { ...lastStatus, ngrok: status };
+export function setTunnelStatus(status: HardwareStatus): void {
+  lastStatus = { ...lastStatus, tunnel: status };
   broadcast(lastStatus);
 }
 
@@ -107,7 +84,7 @@ async function poll(): Promise<void> {
       checkEsp32(),
     ]);
     if (checkAdbThisCycle) lastAdbStatus = adb;
-    const next: HardwareStatusUpdate = { adb, esp32, ngrok: lastStatus.ngrok };
+    const next: HardwareStatusUpdate = { adb, esp32, tunnel: lastStatus.tunnel };
 
     // Log each transition away from connected state (AC-16 / FR-20 requirement)
     if (lastStatus.adb === 'connected' && adb !== 'connected') {

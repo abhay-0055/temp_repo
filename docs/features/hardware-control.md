@@ -36,23 +36,57 @@ Pull the video file over USB on completion.
 ## FR-06: ESP32 Robot Arm Control
 
 ### Requirement
-Named serial command strings sent to the ESP32 microcontroller to execute robot arm movement
-routines at recording start and stop.
+The ESP32 microcontroller connects to the same local WiFi network as the kiosk computer.
+The kiosk sends HTTP requests to the ESP32 to trigger pre-programmed Doosan Robot arm
+movements via a relay module.  Two triggers fire per recording session: one at recording
+start and one at recording stop.
+
+### Physical Setup
+```
+Kiosk PC ─── WiFi ─── ESP32 ─── Relay Module ─── Doosan Robot Arm
+```
+- The ESP32 hosts a lightweight HTTP server on a configurable port (default 80).
+- The relay module is wired between the ESP32 and the robot arm's external trigger input.
+- Robot arm movements are pre-programmed on the Doosan controller; the relay only
+  starts/stops the currently selected program.
 
 ### Inputs
-- Chosen movement's serial command string (from `movements.serial_command`)
-- USB Serial port reference (configured in Settings)
+- Chosen movement's HTTP command string (from `movements.serial_command` DB column,
+  repurposed as the HTTP trigger command — no DB rename required)
+- ESP32 host (IP address or hostname) and HTTP port — configurable in Settings
 
 ### Outputs
-- Serial command dispatched to ESP32
-- Robot arm executes the configured routine
+- HTTP GET request dispatched to the ESP32: `GET /trigger?cmd=<command>`
+- ESP32 activates the relay, which triggers the pre-programmed arm movement
+
+### HTTP Protocol (ESP32 firmware contract)
+| Endpoint | Description |
+|---|---|
+| `GET /ping` | Health check — ESP32 responds `200 OK` |
+| `GET /trigger?cmd=<cmd>` | Activate relay for movement `<cmd>` — responds `200 OK` |
+
+- The kiosk waits up to **5 seconds** for a response before treating the request as failed.
+- The `cmd` value is URL-encoded and matches the string stored in `movements.serial_command`.
+
+### ESP32 Firmware Requirements
+The firmware (Arduino / ESP-IDF) must:
+1. Connect to the local WiFi network at startup.
+2. Start an HTTP server on the configured port.
+3. Respond to `GET /ping` with `200 OK`.
+4. On `GET /trigger?cmd=X`, activate the appropriate relay output and respond `200 OK`.
+5. The relay pulse duration is controlled entirely by the firmware / Doosan program timing.
 
 ### Implementation Notes
-- Uses `serialport` npm package
-- Baud rate and port path configurable in Settings
+- HTTP requests use Node's native `fetch` (available in Electron/Node 18+) with `AbortController` for the 5 s timeout.
+- No persistent connection — each command is a fresh HTTP request.
 - Two commands per session: one at recording **start**, one at recording **stop**
-> Rationale: The start command moves the arm into position and begins the cinematic movement during recording. The stop command returns it to its home/safe position after recording ends so it's ready for the next guest and doesn't obstruct the space.
-- Command sent verbatim as ASCII string
+> Rationale: The start command triggers the arm movement during recording. The stop command returns the arm to its home/safe position after recording ends.
+
+### Settings stored in DB (`esp32_config` table)
+| Column | Type | Default | Description |
+|---|---|---|---|
+| `host` | TEXT | `''` | IP address or hostname of the ESP32 |
+| `port` | INTEGER | `80` | HTTP port the ESP32 server listens on |
 
 ### Constraints
 - Arm failure is **non-fatal** — session continues without arm movement
@@ -62,4 +96,5 @@ routines at recording start and stop.
 
 ### Hardware Status Indicator
 - Connected / Disconnected shown persistently on Dashboard
-- Status update within **3 seconds** of USB disconnect (NFR-20)
+- Status determined by polling `GET /ping` every 3 seconds
+- Status update within **3 seconds** of ESP32going offline (NFR-20)

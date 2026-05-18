@@ -1,27 +1,26 @@
 /**
- * IPC handlers for ESP32 serial port configuration (Admin only).
+ * IPC handlers for ESP32 WiFi/HTTP configuration (Admin only).
  *
- * ESP32_CONFIG_GET       — returns current port path + baud rate
- * ESP32_CONFIG_SAVE      — persists new config; closes existing port so it reopens on next command
- * ESP32_CONFIG_SCAN_PORTS — lists detected USB serial ports
+ * ESP32_CONFIG_GET   — returns current host + port
+ * ESP32_CONFIG_SAVE  — persists new config
+ * ESP32_CONFIG_TEST  — pings the ESP32 to verify connectivity
  */
 
 import { ipcMain, IpcMainInvokeEvent } from 'electron';
-import { SerialPort } from 'serialport';
 import { IpcChannels } from '../../shared/ipc-channels';
 import { getDb } from '../services/db';
 import { requireRole } from '../services/auth';
-import { closeEsp32Port } from '../services/esp32-controller';
+import { pingEsp32 } from '../services/esp32-controller';
 import { logger } from '../services/logger';
-import type { Esp32ConfigDisplay, Esp32ConfigSaveData, SerialPortInfo } from '../../shared/types';
+import type { Esp32ConfigDisplay, Esp32ConfigSaveData } from '../../shared/types';
 
 const MODULE = 'Esp32Config';
-const DEFAULT_BAUD = 115200;
+const DEFAULT_PORT = 80;
 
-function getRow(): { port_path: string; baud_rate: number } {
+function getRow(): { host: string; port: number } {
   return getDb()
-    .prepare('SELECT port_path, baud_rate FROM esp32_config WHERE id = 1')
-    .get() as { port_path: string; baud_rate: number };
+    .prepare('SELECT host, port FROM esp32_config WHERE id = 1')
+    .get() as { host: string; port: number };
 }
 
 export function registerEsp32ConfigHandlers(): void {
@@ -30,7 +29,7 @@ export function registerEsp32ConfigHandlers(): void {
     (_event: IpcMainInvokeEvent, token: string): Esp32ConfigDisplay => {
       requireRole(token, 'admin');
       const row = getRow();
-      return { portPath: row.port_path ?? '', baudRate: row.baud_rate ?? DEFAULT_BAUD };
+      return { host: row.host ?? '', port: row.port ?? DEFAULT_PORT };
     },
   );
 
@@ -43,17 +42,14 @@ export function registerEsp32ConfigHandlers(): void {
     ): { success: boolean; error?: string } => {
       try {
         requireRole(token, 'admin');
-        const portPath = data.portPath.trim();
-        const baudRate = Number(data.baudRate) || DEFAULT_BAUD;
+        const host = data.host.trim();
+        const port = Number(data.port) || DEFAULT_PORT;
 
         getDb()
-          .prepare('UPDATE esp32_config SET port_path = ?, baud_rate = ? WHERE id = 1')
-          .run(portPath, baudRate);
+          .prepare('UPDATE esp32_config SET host = ?, port = ?, updated_at = ? WHERE id = 1')
+          .run(host, port, new Date().toISOString());
 
-        // Close the active port so it reopens with the new config on the next sendCommand() call.
-        closeEsp32Port();
-
-        logger.success(MODULE, 'ESP32 config saved', { portPath, baudRate });
+        logger.success(MODULE, 'ESP32 config saved', { host, port });
         return { success: true };
       } catch (err) {
         logger.error(MODULE, 'Failed to save ESP32 config', { error: (err as Error).message });
@@ -63,30 +59,17 @@ export function registerEsp32ConfigHandlers(): void {
   );
 
   ipcMain.handle(
-    IpcChannels.ESP32_CONFIG_SCAN_PORTS,
+    IpcChannels.ESP32_CONFIG_TEST,
     async (
       _event: IpcMainInvokeEvent,
       token: string,
-    ): Promise<{ ports: SerialPortInfo[]; error?: string }> => {
+    ): Promise<{ reachable: boolean; error?: string }> => {
       try {
         requireRole(token, 'admin');
-        const all = await SerialPort.list();
-        const ports: SerialPortInfo[] = all
-          .filter(
-            (p) =>
-              p.path.includes('ttyUSB') ||
-              p.path.includes('ttyACM') ||
-              /COM\d+/i.test(p.path) ||
-              p.path.includes('cu.usb'),
-          )
-          .map((p) => ({
-            path: p.path,
-            manufacturer: p.manufacturer,
-            serialNumber: p.serialNumber,
-          }));
-        return { ports };
+        const reachable = await pingEsp32();
+        return { reachable };
       } catch (err) {
-        return { ports: [], error: (err as Error).message };
+        return { reachable: false, error: (err as Error).message };
       }
     },
   );

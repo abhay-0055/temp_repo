@@ -23,7 +23,7 @@ interface LogEntry {
 interface HardwareStatusUpdate {
   adb: HardwareStatus;
   esp32: HardwareStatus;
-  ngrok: HardwareStatus;
+  tunnel: HardwareStatus;
 }
 
 interface SessionCounts {
@@ -139,7 +139,7 @@ function renderEventDetails(event: ActiveEventInfo | null): void {
 function renderHwStatus(status: HardwareStatusUpdate): void {
   updateHwBadge('hw-adb', status.adb);
   updateHwBadge('hw-esp32', status.esp32);
-  updateHwBadge('hw-ngrok', status.ngrok);
+  updateHwBadge('hw-tunnel', status.tunnel);
 }
 
 function updateHwBadge(id: string, status: HardwareStatus): void {
