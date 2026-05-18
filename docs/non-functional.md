@@ -17,7 +17,7 @@
 | NFR-R-02 | WhatsApp delivery failure must not cause data loss. Video file and kiosk playback unaffected. |
 | NFR-R-03 | Every WhatsApp-confirmed delivery must produce a persisted SQLite record. Zero session data loss on confirmed deliveries. |
 | NFR-R-04 | FFmpeg pipeline must enforce a configurable timeout. On timeout: session marked failed, app continues. |
-| NFR-R-05 | Graceful ngrok tunnel disconnection: log error, alert operator on Dashboard, no crash. |
+| NFR-R-05 | Graceful Cloudflare Tunnel disconnection: log error, alert operator on Dashboard, no crash. |
 
 ## Security
 
@@ -25,7 +25,7 @@
 |---|---|
 | NFR-S-01 | All role-gated pages (Guest List, Settings) inaccessible without valid authenticated session. |
 | NFR-S-02 | Operator passwords stored as bcrypt hashes in SQLite. Plaintext passwords never stored. |
-| NFR-S-03 | WhatsApp API credentials (access token, phone number ID, webhook verify token, ngrok auth token) encrypted at rest. Not in plaintext config files. |
+| NFR-S-03 | WhatsApp API credentials (access token, phone number ID, webhook verify token, Cloudflare Tunnel token) encrypted at rest. Not in plaintext config files. |
 | NFR-S-04 | Webhook endpoint must validate Meta's `X-Hub-Signature-256` header on all incoming requests. |
 
 ## Usability

@@ -18,7 +18,7 @@
 | AC-12 | Admin creates an operator account; that operator can log in with the created credentials | FR-14 |
 | AC-13 | Admin uploads logo PNG and background music MP3 without accessing OS filesystem outside the app | FR-15 |
 | AC-14 | Admin creates a new event with logos, music, movements, and recording settings; event directory created on save | FR-17 |
-| AC-15 | Updating WhatsApp credentials in Settings causes ngrok tunnel to restart with new configuration | FR-18 |
+| AC-15 | Updating WhatsApp credentials in Settings causes Cloudflare Tunnel to restart with new configuration | FR-18 |
 | AC-16 | Hardware Status Indicators update within 3 seconds of USB cable being disconnected | FR-20 |
 
 ---
@@ -32,7 +32,7 @@
 - [ ] Admin uploads at least two robot movement definitions via Settings → Movements
 - [ ] Admin creates a new event, configures all fields, and sets it as active
 - [ ] Event directory is created on disk after saving a new event
-- [ ] Admin configures WhatsApp credentials; ngrok tunnel starts successfully
+- [ ] Admin configures WhatsApp credentials; Cloudflare Tunnel starts successfully
 
 ### Hardware Connectivity
 - [ ] Hardware Status Indicator shows ADB "Connected" when Android phone is plugged in with ADB debugging enabled

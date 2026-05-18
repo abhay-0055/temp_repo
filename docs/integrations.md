@@ -5,9 +5,9 @@
 | System | Direction | Purpose |
 |---|---|---|
 | WhatsApp Cloud API (Meta) | Bidirectional | Receive guest messages (webhook); send text and video replies |
-| ngrok | Outbound config + inbound traffic | Expose local webhook server to the internet |
+| Cloudflare Tunnel (`cloudflared`) | Outbound (child process) | Expose local webhook server to the internet |
 | Android Phone (ADB) | Bidirectional | Start/stop recording; pull video file |
-| ESP32 Microcontroller (Serial) | Outbound | Send movement command strings |
+| ESP32 Microcontroller (WiFi/HTTP) | Outbound | Send movement command strings |
 | FFmpeg | Local subprocess | Process recorded video |
 
 ---
@@ -24,7 +24,7 @@
 | `/messages` | POST | Send video media message to guest |
 | `/media` | POST | Upload video to Meta media server before sending |
 
-### Endpoints provided (served locally, exposed via ngrok)
+### Endpoints provided (served locally, exposed via Cloudflare Tunnel)
 
 | Endpoint | Method | Purpose |
 |---|---|---|
@@ -40,14 +40,13 @@
 
 ---
 
-## 2. ngrok
+## 2. Cloudflare Tunnel
 
-- **SDK/CLI** started as a child process from the Electron main process.
-- Auth token and static domain stored encrypted in `whatsapp_config` table.
-- On credentials save in Settings → ngrok tunnel restarts (~2 s downtime).
+- `cloudflared` managed as a **child process** from the Electron main process (system binary, not an npm package).
+- Tunnel Token and Public Hostname stored encrypted in `whatsapp_config` table (`cf_tunnel_token_enc`, `cf_tunnel_hostname`).
+- On credentials save in Settings → Cloudflare Tunnel restarts (~2 s downtime).
 - Tunnel disconnection is non-fatal: logged as `error`, operator alerted on Dashboard, app continues.
-- Webhook URL auto-updates after reconnect and is shown read-only in Settings → WhatsApp.
-- Cloudflare Tunnel is an acceptable alternative.
+- Webhook URL is fixed via Cloudflare's DNS CNAME — never changes on restart. Shown read-only in Settings → WhatsApp.
 
 ---
 
@@ -64,14 +63,14 @@
 
 ---
 
-## 4. ESP32 Microcontroller (Serial)
+## 4. ESP32 Microcontroller (WiFi/HTTP)
 
-- Uses `serialport` npm package for USB Serial communication.
-- Baud rate and port path configurable (stored in SQLite settings).
-- Named ASCII command strings sent verbatim to ESP32 (e.g., `SWEEP_SLOW`, `ORBIT_360`).
-- Commands sent at recording start and stop.
+- ESP32 hosts a lightweight HTTP server on a configurable port (default 80) on the local WiFi network.
+- Host (IP/hostname) and port configurable in Settings → ESP32; stored in `esp32_config` table.
+- Named ASCII command strings sent as HTTP GET parameters to `GET /trigger?cmd=<command>` (e.g., `SWEEP_SLOW`).
+- Commands sent at recording start and stop. Health check via `GET /ping`.
 - ESP32 failure is **non-fatal** — session continues without arm movement. Error logged, Hardware Status Indicator updated.
-- Serial command string defined per movement in the `movements` table.
+- Command string defined per movement in the `movements.serial_command` DB column.
 
 ---
 
@@ -108,8 +107,8 @@ Main process ↔ Renderer processes communicate via Electron IPC for:
 | Service | Credentials | Storage |
 |---|---|---|
 | WhatsApp Cloud API | Access Token, Phone Number ID, Webhook Verify Token | AES-256-GCM encrypted in `whatsapp_config` table |
-| ngrok | Auth Token, Static Domain | AES-256-GCM encrypted in `whatsapp_config` table |
+| Cloudflare Tunnel | Tunnel Token, Public Hostname | AES-256-GCM encrypted in `whatsapp_config` table |
 | Android Phone | None (ADB USB debugging on device) | Configured on device directly |
-| ESP32 | None (serial port path + baud rate) | Stored in SQLite settings |
+| ESP32 | None | Host + HTTP port stored in `esp32_config` table |
 
 Encryption key stored in OS keychain (macOS Keychain / Windows Credential Manager / Linux Secret Service). Never written to disk in plaintext.

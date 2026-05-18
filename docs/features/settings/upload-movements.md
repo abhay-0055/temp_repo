@@ -6,7 +6,7 @@ and an optional looping preview asset. Movements become selectable when configur
 
 ## Inputs
 - Movement name (e.g., "Slow Sweep")
-- Serial command — ASCII string sent verbatim to ESP32 (e.g., `SWEEP_SLOW`)
+- Serial command — ASCII string sent to ESP32 as an HTTP GET parameter (e.g., `SWEEP_SLOW`)
 - Preview asset (optional) — GIF or MP4, shown as looping preview on Kiosk movement selection screen
 
 ## Outputs
@@ -17,7 +17,7 @@ and an optional looping preview asset. Movements become selectable when configur
 - **Admin only**
 - Each movement requires at minimum a **name** and a **serial command string**
 - Preview asset is optional — missing preview shows a placeholder tile on the Kiosk (does not break flow)
-- Serial command is **case-sensitive** and sent verbatim to ESP32 over USB Serial
+- Serial command is **case-sensitive** and sent verbatim to ESP32 as an HTTP GET parameter
 
 ## UI Details
 
@@ -28,7 +28,7 @@ Columns: Name · Serial Command · Preview (✓ GIF / —) · Actions (Edit · D
 | Field | Notes |
 |---|---|
 | Movement Name | e.g., "Slow Sweep" |
-| Serial Command (ASCII) | e.g., `SWEEP_SLOW` — note: "Sent verbatim to ESP32 over USB serial. Case-sensitive." |
+| Serial Command (ASCII) | e.g., `SWEEP_SLOW` — note: "Sent verbatim to ESP32 as an HTTP GET parameter. Case-sensitive." |
 | Preview Asset (optional) | Drag & drop area or "Browse…" button; accepts GIF or MP4; note: "Shown on the kiosk movement-selection screen as a looping preview." |
 
 Buttons: **Save** · **Cancel**

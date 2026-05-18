@@ -32,7 +32,7 @@ The predecessor system (Python/Flask, Windows-only, hardcoded everything) had no
 
 ## High-Level Feature List
 - WhatsApp-driven guest recording flow (trigger → name → movement → record → deliver)
-- Robot arm integration (ESP32 via USB Serial, named movement commands)
+- Robot arm integration (ESP32 via WiFi/HTTP, named movement commands)
 - ADB camera control (Android phone via USB)
 - FFmpeg two-pass video pipeline (normalise, slow-motion, up to 3 logo overlays, background music)
 - Parallel post-processing (WhatsApp delivery + Kiosk playback + file save — concurrent, independent)
@@ -41,7 +41,7 @@ The predecessor system (Python/Flask, Windows-only, hardcoded everything) had no
 - Role-based access control (Operator / Admin)
 - Admin Guest List with video playback, re-send, and PDF export
 - Real-time Activity Log (colour-coded, on-screen + rotating log file)
-- Hardware Status Indicators (ADB + ESP32 + ngrok)
+- Hardware Status Indicators (ADB + ESP32 + Cloudflare Tunnel)
 - Busy state / line-jumper rejection
 - Full Settings suite (operator management, asset uploads, movement uploads, event management, WhatsApp credentials)
 
@@ -59,7 +59,7 @@ The predecessor system (Python/Flask, Windows-only, hardcoded everything) had no
 ## Key Documents
 - Architecture & system context: `@docs/architecture.md`
 - Database schema & data models: `@docs/data-models.md`
-- External integrations (WhatsApp, ADB, ESP32, FFmpeg, ngrok): `@docs/integrations.md`
+- External integrations (WhatsApp, ADB, ESP32, FFmpeg, Cloudflare Tunnel): `@docs/integrations.md`
 - Non-functional requirements & benchmarks: `@docs/non-functional.md`
 - UI wireframes reference: `@docs/ui-wireframes.md`
 - Acceptance criteria & UAT checklist: `@docs/acceptance-criteria.md`

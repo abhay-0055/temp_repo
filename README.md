@@ -2,8 +2,7 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 15 complete + post-launch fixes + ESP32 WiFi migration + ngrok → Cloudflare Tunnel migration:** All 15 phases and all feature requirements are implemented and running end-to-end. Post-launch fixes cover: Settings layout scroll, Movement preview streaming, kiosk recording timing, video preview `file://` URL, music loop-after-reset, delivery badge pending state, FFmpeg file-size overshoot, camera launch timing, kiosk page-flow bounce, FFmpeg output standardised to 1080×1920 (9:16), logo placement mismatch, and `sendTextMessage` transient-network retry. The `seed-admin` CLI supports `create` and `list` subcommands. The ESP32 integration was migrated from USB serial to **WiFi/HTTP**. The tunnel integration was migrated from **ngrok to Cloudflare Tunnel** — `cloudflared` is now managed as a system binary child process; see the setup section below. See `progress.md` for the full log.
-
+> **Current state — Phase 15 complete + post-launch fixes + ESP32 WiFi migration + ngrok → Cloudflare Tunnel migration:** All 15 phases and all feature requirements are implemented and running end-to-end. Post-launch fixes cover: Settings layout scroll, Movement preview streaming, kiosk recording timing, video preview `file://` URL, music loop-after-reset, delivery badge pending state, FFmpeg file-size overshoot, camera launch timing, kiosk page-flow bounce, FFmpeg output standardised to 1080×1920 (9:16), logo placement mismatch, and `sendTextMessage` transient-network retry. The `seed-admin` CLI supports `create` and `list` subcommands. The ESP32 integration was migrated from USB serial to **WiFi/HTTP**. The tunnel integration was migrated from **ngrok to Cloudflare Tunnel** — `cloudflared` is now managed as a system binary child process; see the setup section below.
 ## Prerequisites
 
 | Tool | Version | Notes |
@@ -158,9 +157,6 @@ src/
     types.ts              — shared TypeScript interfaces
   scripts/
     seed-admin.ts         — CLI: `create` creates initial Admin account; `list` prints all admin display names
-docs/                     — full spec, wireframes, build plan, progress tracker
+docs/                     — full spec, wireframes, and feature specs
 ```
 
-## Build plan
-
-See `docs/plan.md` for the phased implementation plan and `docs/progress.md` for current status.

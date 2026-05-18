@@ -38,7 +38,7 @@ Nav tabs: Dashboard · Guest List · Settings · [Admin avatar]
 Panels:
 - Current Event banner (name, ACTIVE status, "To change: Settings → Events")
 - Event Details (name, duration, slow-motion, movements, logos, music, repeat guest, read-only info note)
-- Hardware Status (3 rows: Android Camera / ESP32 Robot Arm / ngrok+WhatsApp — each with CONNECTED/ONLINE badge)
+- Hardware Status (3 rows: Android Camera / ESP32 Robot Arm / Cloudflare Tunnel+WhatsApp — each with CONNECTED/ONLINE badge)
 - "Open Kiosk Window" button (primary CTA)
 - Sessions Today (total / delivered / failed / pending counters)
 - Activity Log feed (timestamped entries with severity indicators)
@@ -119,7 +119,7 @@ Add/Edit Movement form: Movement Name field, Serial Command field (with note "se
 **Window:** Operator/Admin Window (Admin only)  
 WhatsApp Cloud API section: Access Token, Phone Number ID, Webhook Verify Token fields  
 Webhook URL (auto-generated, read-only)  
-ngrok Tunnel section: Auth Token, Static Domain fields, Tunnel Status badge (ACTIVE / OFFLINE)  
+Cloudflare Tunnel section: Tunnel Token, Public Hostname fields, Tunnel Status badge (ACTIVE / OFFLINE)  
 Warning note about tunnel restart downtime  
 Security note: AES-256-GCM encryption, key in OS keychain  
 Button: "Save & Reconnect"  

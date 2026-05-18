@@ -82,7 +82,7 @@ Confirmed session records — written **only** after successful WhatsApp deliver
 | `updated_at` | TEXT | NOT NULL | ISO 8601 |
 
 ## Table: `whatsapp_config`
-Single-row table (id always = 1). Stores WhatsApp Cloud API and ngrok credentials.
+Single-row table (id always = 1). Stores WhatsApp Cloud API and Cloudflare Tunnel credentials.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -90,8 +90,8 @@ Single-row table (id always = 1). Stores WhatsApp Cloud API and ngrok credential
 | `access_token_enc` | TEXT | NULLABLE | AES-256-GCM encrypted WhatsApp access token |
 | `phone_number_id` | TEXT | NULLABLE | Meta Phone Number ID |
 | `webhook_verify_token_enc` | TEXT | NULLABLE | Encrypted webhook verify token |
-| `ngrok_auth_token_enc` | TEXT | NULLABLE | Encrypted ngrok auth token |
-| `ngrok_static_domain` | TEXT | NULLABLE | ngrok static domain URL |
+| `cf_tunnel_token_enc` | TEXT | NULLABLE | AES-256-GCM encrypted Cloudflare Tunnel token |
+| `cf_tunnel_hostname` | TEXT | NULLABLE | Cloudflare public hostname (e.g. `booth.example.com`) |
 | `updated_at` | TEXT | NOT NULL | ISO 8601 |
 | `updated_by` | INTEGER | NULLABLE, FK → users.id | |
 
@@ -106,7 +106,7 @@ Single-row table (id always = 1). Stores WhatsApp Cloud API and ngrok credential
 | `slow_motion_factor` | events | Decimal ≥ 0.1 | `0.5` | Applied as FFmpeg `setpts` multiplier |
 | `recording_duration_s` | events | Integer seconds | `8` | Default 8 s |
 | `guest_phone` | guest_sessions | E.164 | `+919876543210` | From WhatsApp webhook payload |
-| `serial_command` | movements | ASCII string | `SLOW_SWEEP_START` | Sent verbatim to ESP32 |
+| `serial_command` | movements | ASCII string | `SLOW_SWEEP_START` | Sent to ESP32 as HTTP GET parameter |
 | `display_order` | event_movements | Integer ≥ 1 | `1` | Determines WhatsApp list numbering |
 | `password_hash` | users | bcrypt, cost ≥ 12 | `$2b$12$...` | Never plaintext |
 
@@ -125,5 +125,5 @@ Single-row table (id always = 1). Stores WhatsApp Cloud API and ngrok credential
 |---|---|---|
 | `info` | Blue | Normal flow events (trigger received, name stored, movement chosen, etc.) |
 | `success` | Green | Positive outcomes (delivery confirmed, DB record written, etc.) |
-| `warning` | Yellow/Amber | Degraded-but-non-fatal states (line-jumper rejected, ngrok reconnect, etc.) |
+| `warning` | Yellow/Amber | Degraded-but-non-fatal states (line-jumper rejected, Cloudflare Tunnel reconnect, etc.) |
 | `error` | Red | Failures (ADB disconnect, ESP32 command failed, FFmpeg timeout, delivery failed) |

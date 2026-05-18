@@ -13,7 +13,7 @@ Hardware Status Indicators, and the Open Kiosk button.
 - **Current Event Banner:** event name + ACTIVE/INACTIVE status
 - **Event Details Panel:** name, recording duration, slow-motion factor, movements list, logos, music, repeat-guest setting
 - **Live Activity Log:** colour-coded, real-time (see FR-19)
-- **Hardware Status Indicators:** ADB + ESP32 + ngrok/WhatsApp connection state (see FR-20)
+- **Hardware Status Indicators:** ADB + ESP32 + Cloudflare Tunnel/WhatsApp connection state (see FR-20)
 - **Sessions Today summary:** total / delivered / failed / pending counts
 - **Open Kiosk Window button** (the only interactive control)
 
@@ -63,13 +63,13 @@ Persistent ADB and ESP32 connection status indicators on the Dashboard.
 Update in real time when hardware connects or disconnects.
 
 ### Inputs
-- ADB and USB Serial connection state, polled from main process
+- ADB and ESP32 connection state, polled from main process
 
 ### Outputs
 - Connected / Disconnected status for:
   - Android Camera (ADB)
-  - ESP32 / Robot Arm (Serial)
-  - ngrok / WhatsApp (tunnel + API online state)
+  - ESP32 / Robot Arm (WiFi/HTTP)
+  - Cloudflare Tunnel / WhatsApp (tunnel + API online state)
 
 ### Constraints
 - Neither disconnection crashes the app or requires a restart
@@ -78,4 +78,4 @@ Update in real time when hardware connects or disconnects.
 - AC-16: Hardware Status Indicators update within 3 seconds of USB cable being disconnected
 
 ### Wireframe Reference
-- `@docs/wireframes/02-dashboard.svg` — Hardware Status section: three rows (Android Camera / ESP32 Robot Arm / ngrok WhatsApp) each with CONNECTED/ONLINE badge
+- `@docs/wireframes/02-dashboard.svg` — Hardware Status section: three rows (Android Camera / ESP32 Robot Arm / Cloudflare Tunnel + WhatsApp) each with CONNECTED/ONLINE badge

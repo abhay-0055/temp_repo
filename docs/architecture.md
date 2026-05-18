@@ -3,7 +3,7 @@
 ## Overview
 
 Single Electron process running on the booth machine. No cloud backend, no remote servers.
-All data stored locally in SQLite. ngrok exposes the local webhook server to WhatsApp Cloud API.
+All data stored locally in SQLite. Cloudflare Tunnel exposes the local webhook server to WhatsApp Cloud API.
 
 ## Multi-Window Setup
 
@@ -23,18 +23,18 @@ Presentation Layer (Renderer processes)
           │ IPC (both directions)
 Application Layer (Electron Main Process — Node.js)
   ├── Session Manager        (orchestrates the full guest flow state machine)
-  ├── WhatsApp Webhook       (Express server on :3000, exposed via ngrok)
+  ├── WhatsApp Webhook       (Express server on :3000, exposed via Cloudflare Tunnel)
   ├── ADB Controller         (child_process → adb CLI)
-  ├── ESP32 Controller       (serialport npm package)
+  ├── ESP32 Controller       (HTTP GET over WiFi)
   ├── FFmpeg Pipeline        (child_process → ffmpeg CLI)
   ├── Activity Logger        (IPC broadcast + rotating log file on disk)
   └── SQLite DB              (better-sqlite3, single file)
-          │ HTTPS / USB / Serial
+          │ HTTPS / USB / WiFi
 External
   ├── WhatsApp Cloud API     (Meta — inbound webhook + outbound messages/media)
-  ├── ngrok                  (HTTPS tunnel)
+  ├── Cloudflare Tunnel      (HTTPS tunnel — cloudflared child process)
   ├── Android Phone          (ADB/USB — recording camera)
-  └── ESP32 Microcontroller  (USB Serial — robot arm)
+  └── ESP32 Microcontroller  (WiFi/HTTP — robot arm)
 ```
 
 ## Design Constraints
@@ -52,9 +52,9 @@ External
 |---|---|---|
 | Booth Machine (PC/Mac) | Runs the Electron app; hosts SQLite, FFmpeg, webhook server | — |
 | Android Smartphone | Recording camera | USB (ADB) |
-| ESP32 Microcontroller | Robot arm actuators | USB Serial |
+| ESP32 Microcontroller | Robot arm actuators | WiFi/HTTP |
 | External Monitor (optional) | Kiosk Window guest-facing display | HDMI/DisplayPort |
-| Network Router | Internet for WhatsApp API and ngrok | Wi-Fi or Ethernet |
+| Network Router | Internet for WhatsApp API and Cloudflare Tunnel | Wi-Fi or Ethernet |
 
 ## Software Dependencies
 
@@ -65,9 +65,8 @@ External
 | FFmpeg | Video processing | Bundled or pre-installed |
 | ADB | Android camera control | Bundled or pre-installed |
 | SQLite (`better-sqlite3`) | Local database | npm |
-| ngrok | Webhook tunnel | Auth token configured in Settings |
+| `cloudflared` | Cloudflare Tunnel (webhook) | System binary; token configured in Settings |
 | Express | Webhook HTTP server | npm |
-| `serialport` | ESP32 USB Serial | npm |
 
 ## Operating Systems
 
