@@ -3,7 +3,7 @@
  *
  * Usage:
  *   npm run seed-admin create   # create the initial Admin account
- *   npm run seed-admin list     # list all Admin display names
+ *   npm run seed-admin list     # list all Admin usernames
  *
  * DB path (Linux):   ~/.config/videobooth/videobooth.db
  * DB path (macOS):   ~/Library/Application Support/videobooth/videobooth.db
@@ -110,14 +110,14 @@ async function cmdCreate(db: Database.Database): Promise<void> {
 
 function cmdList(db: Database.Database): void {
   const admins = db
-    .prepare("SELECT name FROM users WHERE role = 'admin'")
-    .all() as { name: string }[];
+    .prepare("SELECT username FROM users WHERE role = 'admin'")
+    .all() as { username: string }[];
 
   if (admins.length === 0) {
     console.log('No admin accounts found.');
   } else {
     for (const admin of admins) {
-      console.log(admin.name);
+      console.log(admin.username);
     }
   }
 }

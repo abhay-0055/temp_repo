@@ -1,4 +1,4 @@
-import { ipcMain, IpcMainInvokeEvent } from 'electron';
+import { ipcMain, IpcMainInvokeEvent, dialog, BrowserWindow } from 'electron';
 import { IpcChannels } from '../../shared/ipc-channels';
 import { getDb } from '../services/db';
 import { getLastHardwareStatus } from '../services/hardware-status';
@@ -119,7 +119,24 @@ export function registerDashboardHandlers(): void {
     },
   );
 
-  ipcMain.handle(IpcChannels.KIOSK_OPEN, (_event: IpcMainInvokeEvent) => {
+  ipcMain.handle(IpcChannels.KIOSK_OPEN, async (event: IpcMainInvokeEvent) => {
+    const db = getDb();
+    const hasActiveEvent = db
+      .prepare<[], { n: number }>('SELECT COUNT(*) AS n FROM events WHERE is_active = 1')
+      .get()!.n > 0;
+
+    if (!hasActiveEvent) {
+      const sender = BrowserWindow.fromWebContents(event.sender);
+      await dialog.showMessageBox(sender ?? BrowserWindow.getFocusedWindow()!, {
+        type: 'warning',
+        title: 'No Active Event',
+        message: 'No active event is configured.',
+        detail: 'Please go to Settings → Events and create or activate an event before opening the kiosk.',
+        buttons: ['OK'],
+      });
+      return { success: false };
+    }
+
     getOrCreateKioskWindow();
     return { success: true };
   });

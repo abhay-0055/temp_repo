@@ -62,7 +62,7 @@ export const IpcChannels = {
   OPERATORS_DEACTIVATE:     'operators:deactivate',
   OPERATORS_DELETE:         'operators:delete',
 
-  // --- Settings: WhatsApp / ngrok credentials ---
+  // --- Settings: WhatsApp / Cloudflare tunnel credentials ---
   WA_CONFIG_GET:            'wa-config:get',
   WA_CONFIG_SAVE:           'wa-config:save',
   WA_CONFIG_REVEAL:         'wa-config:reveal',

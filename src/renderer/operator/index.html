@@ -1494,6 +1494,12 @@
       padding: 10px 0 10px;
     }
     .ev-panel-actions button { width: 100%; }
+    .ev-dirty-badge {
+      font-size: 11px;
+      color: #f59e0b;
+      text-align: center;
+      padding: 2px 0;
+    }
 
     .ev-activate-btn {
       background: #14532d;
@@ -1658,15 +1664,15 @@
 
     .wa-bottom-right {
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
+      flex-direction: row;
+      align-items: center;
       gap: 8px;
       flex-shrink: 0;
     }
 
     .wa-message {
       font-size: 12px;
-      max-width: 320px;
+      max-width: 260px;
       text-align: right;
     }
 
@@ -2305,9 +2311,10 @@
 
                     <!-- Save / Activate / Cancel — always visible at bottom -->
                     <div class="ev-panel-actions">
-                      <button id="ev-save-btn" class="op-save-btn" type="button">Save Draft</button>
+                      <span id="ev-dirty-badge" class="ev-dirty-badge" style="display:none">● Unsaved changes</span>
+                      <button id="ev-save-btn" class="op-save-btn" type="button">Save</button>
                       <button id="ev-activate-btn" class="ev-activate-btn" type="button" style="display:none">Activate</button>
-                      <button id="ev-cancel-btn" class="op-cancel-btn" type="button">Cancel</button>
+                      <button id="ev-cancel-btn" class="op-cancel-btn" type="button">Discard</button>
                     </div>
 
                   </div><!-- /ev-logo-panel -->
@@ -2480,7 +2487,7 @@
             </div>
             <div class="wa-bottom-right">
               <div id="esp32-message" class="wa-message"></div>
-              <button id="esp32-test-btn" class="wa-copy-btn" type="button" style="margin-right:8px">Test Connection</button>
+              <button id="esp32-test-btn" class="wa-copy-btn" type="button">Test Connection</button>
               <button id="esp32-save-btn" class="wa-save-btn" type="button">Save</button>
             </div>
           </div>

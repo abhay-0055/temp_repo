@@ -146,7 +146,16 @@ function evBlankState(): EvFormState {
   };
 }
 
+function evDeepCopyState(s: EvFormState): EvFormState {
+  return {
+    ...s,
+    logos: [{ ...s.logos[0] }, { ...s.logos[1] }, { ...s.logos[2] }],
+    assignedMovementIds: [...s.assignedMovementIds],
+  };
+}
+
 let evFormState: EvFormState = evBlankState();
+let evFormSnapshot: EvFormState | null = null;
 let evActiveLogo = 0;
 
 let evAllEvents: EventRecord[] = [];
@@ -201,6 +210,40 @@ function evSetError(msg: string): void {
   if (!el) return;
   el.textContent = msg;
   el.style.display = msg ? 'block' : 'none';
+}
+
+function evIsDirty(): boolean {
+  if (!evFormSnapshot) return false;
+  const snap = evFormSnapshot;
+  const name = (document.getElementById('ev-field-name') as HTMLInputElement | null)?.value.trim() ?? '';
+  const duration = parseFloat((document.getElementById('ev-field-duration') as HTMLInputElement | null)?.value ?? '8');
+  const slowmo = parseFloat((document.getElementById('ev-field-slowmo') as HTMLInputElement | null)?.value ?? '1');
+  const repeat = (document.getElementById('ev-field-repeat') as HTMLInputElement | null)?.checked ?? true;
+  if (name !== snap.name) return true;
+  if (!isNaN(duration) && duration !== snap.recordingDurationS) return true;
+  if (!isNaN(slowmo) && slowmo !== snap.slowMotionFactor) return true;
+  if (repeat !== snap.repeatGuestAllowed) return true;
+  if (evFormState.musicPath !== snap.musicPath) return true;
+  if (evFormState.assignedMovementIds.join(',') !== snap.assignedMovementIds.join(',')) return true;
+  for (let i = 0; i < 3; i++) {
+    const cur = evFormState.logos[i];
+    const sn = snap.logos[i];
+    if (cur.path !== sn.path) return true;
+    if (Math.round(cur.x) !== Math.round(sn.x) || Math.round(cur.y) !== Math.round(sn.y)) return true;
+    if (Math.round(cur.w) !== Math.round(sn.w) || Math.round(cur.h) !== Math.round(sn.h)) return true;
+  }
+  return false;
+}
+
+function evUpdateDirtyUI(): void {
+  const dirty = evIsDirty();
+  const isNew = evFormState.id === null;
+  const saveBtn = document.getElementById('ev-save-btn') as HTMLButtonElement | null;
+  const cancelBtn = document.getElementById('ev-cancel-btn') as HTMLButtonElement | null;
+  const dirtyBadge = document.getElementById('ev-dirty-badge');
+  if (saveBtn) saveBtn.disabled = !dirty;
+  if (cancelBtn) cancelBtn.textContent = isNew ? 'Discard' : (dirty ? 'Revert' : 'Close');
+  if (dirtyBadge) dirtyBadge.style.display = dirty ? 'block' : 'none';
 }
 
 // ---------------------------------------------------------------------------
@@ -346,9 +389,11 @@ function evShowForm(isActive = false): void {
     activateBtn.style.display = (evFormState.id !== null && !isActive) ? 'inline-block' : 'none';
   }
 
+  evFormSnapshot = evDeepCopyState(evFormState);
   evSetError('');
   evRenderMovementsList();
   evDrawCanvas();
+  evUpdateDirtyUI();
 }
 
 // ---------------------------------------------------------------------------
@@ -415,6 +460,7 @@ function evRenderMovementsList(): void {
         .map((s) => parseInt(s.value, 10))
         .filter((v) => !isNaN(v) && v > 0);
       evRenderMovementsList();
+      evUpdateDirtyUI();
     });
   });
 }
@@ -706,6 +752,7 @@ function evOnCanvasMouseUp(): void {
   evDragLogoIdx = -1;
   const canvas = document.getElementById('ev-canvas') as HTMLCanvasElement | null;
   if (canvas) canvas.style.cursor = 'default';
+  evUpdateDirtyUI();
 }
 
 // ---------------------------------------------------------------------------
@@ -797,6 +844,9 @@ async function evHandleSaveDraft(): Promise<void> {
     if (result.success && result.event) {
       evFormState.id = result.event.id;
       evSelectedEventId = result.event.id;
+      // Sync duration DOM field to what was actually saved, then capture clean snapshot
+      evEl<HTMLInputElement>('ev-field-duration').value = String(evFormState.recordingDurationS);
+      evFormSnapshot = evDeepCopyState(evFormState);
 
       const activateBtn = document.getElementById('ev-activate-btn') as HTMLButtonElement | null;
       if (activateBtn) {
@@ -811,7 +861,8 @@ async function evHandleSaveDraft(): Promise<void> {
   } catch (err) {
     evSetError(`Error: ${(err as Error).message}`);
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Save Draft'; }
+    if (btn) btn.textContent = 'Save';
+    evUpdateDirtyUI();
   }
 }
 
@@ -854,16 +905,17 @@ async function evHandleActivate(): Promise<void> {
 function evHandleCancel(): void {
   evSetError('');
   if (!evFormState.id) {
-    // New event — hide form, show empty state
+    // New event — discard and hide form
     evSelectedEventId = null;
     evFormState = evBlankState();
+    evFormSnapshot = null;
     const formCol = document.getElementById('ev-form-col');
     const emptyState = document.getElementById('ev-empty-state');
     if (formCol) formCol.style.display = 'none';
     if (emptyState) emptyState.style.display = 'flex';
     evRenderEventList();
   } else {
-    // Existing event — reload from saved data
+    // Existing event — revert to last saved state
     const ev = evAllEvents.find((e) => e.id === evFormState.id);
     if (ev) evLoadEventIntoForm(ev);
   }
@@ -882,6 +934,9 @@ function setupEventsSubTab(): void {
     evSelectedEventId = null;
     evActiveLogo = 0;
     evFormState = evBlankState();
+    if (evAllMovements.length > 0) {
+      evFormState.assignedMovementIds = [evAllMovements[0].id];
+    }
     evActivateLogoTab(0);
     evShowForm(false);
     evRenderEventList();
@@ -892,8 +947,16 @@ function setupEventsSubTab(): void {
   document.getElementById('ev-activate-btn')?.addEventListener('click', () => { void evHandleActivate(); });
   document.getElementById('ev-cancel-btn')?.addEventListener('click', evHandleCancel);
 
-  // Event Name → slug preview
-  document.getElementById('ev-field-name')?.addEventListener('input', evUpdateSlugPreview);
+  // Event Name → slug preview + dirty check
+  document.getElementById('ev-field-name')?.addEventListener('input', () => {
+    evUpdateSlugPreview();
+    evUpdateDirtyUI();
+  });
+
+  // Other scalar fields — dirty check only
+  document.getElementById('ev-field-duration')?.addEventListener('input', evUpdateDirtyUI);
+  document.getElementById('ev-field-slowmo')?.addEventListener('input', evUpdateDirtyUI);
+  document.getElementById('ev-field-repeat')?.addEventListener('change', evUpdateDirtyUI);
 
   // Horizontal logo tabs (in the right panel)
   document.querySelectorAll<HTMLElement>('.ev-logo-tab').forEach((btn, i) => {
@@ -913,11 +976,13 @@ function setupEventsSubTab(): void {
     document.getElementById(`ev-logo${i}-asset`)?.addEventListener('change', (e) => {
       evFormState.logos[i].path = (e.target as HTMLSelectElement).value || null;
       evDrawCanvas();
+      evUpdateDirtyUI();
     });
 
     (['x', 'y', 'w', 'h'] as const).forEach((coord) => {
       document.getElementById(`ev-logo${i}-${coord}`)?.addEventListener('input', () => {
         evSyncLogoStateFromInputs(i);
+        evUpdateDirtyUI();
       });
     });
   }
@@ -925,6 +990,7 @@ function setupEventsSubTab(): void {
   // Music dropdown
   document.getElementById('ev-field-music')?.addEventListener('change', (e) => {
     evFormState.musicPath = (e.target as HTMLSelectElement).value || null;
+    evUpdateDirtyUI();
   });
 
   // Canvas events

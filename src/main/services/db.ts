@@ -114,6 +114,11 @@ CREATE TABLE IF NOT EXISTS esp32_config (
 -- Seed the esp32_config single row if it doesn't exist
 INSERT OR IGNORE INTO esp32_config (id, updated_at)
 VALUES (1, datetime('now'));
+
+-- Seed default movement if none exist yet
+INSERT INTO movements (name, serial_command, created_at)
+SELECT 'Movement 1', 'MOVE_DEFAULT', datetime('now')
+WHERE NOT EXISTS (SELECT 1 FROM movements);
 `;
 
 export function initDb(): Database.Database {

@@ -229,10 +229,13 @@ function setKioskBtnEnabled(enabled: boolean): void {
 async function handleOpenKiosk(): Promise<void> {
   setKioskBtnEnabled(false);
   try {
-    await dashApi().openKiosk();
+    const result = await dashApi().openKiosk();
+    if (!result.success) {
+      setKioskBtnEnabled(true);
+    }
   } catch (err) {
     console.error('Failed to open kiosk window:', err);
-    setKioskBtnEnabled(true); // re-enable so operator can retry
+    setKioskBtnEnabled(true);
   }
 }
 

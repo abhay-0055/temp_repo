@@ -474,20 +474,9 @@ async function runPostRecording(event: Event | null): Promise<void> {
   };
   emitToKiosk(IpcChannels.KIOSK_VIDEO_PREVIEW, pendingKioskPayload);
 
-  // FR-08: Three concurrent independent actions
-  const [waResult, , ] = await Promise.allSettled([
-    // Action 1: send video via WhatsApp
-    sendVideoMessage(guestPhone, processedVideoPath),
-    // Action 2: kiosk is already showing (fired above) — nothing extra needed
-    Promise.resolve(),
-    // Action 3: file is already in event video directory; confirm via log
-    Promise.resolve(
-      logger.success(MODULE, 'Video saved to event directory', { processedVideoPath }),
-    ),
-  ]);
-
-  const whatsappMessageId =
-    waResult.status === 'fulfilled' ? waResult.value : null;
+  // FR-08: Send video via WhatsApp; kiosk already showing; file already on disk.
+  logger.success(MODULE, 'Video saved to event directory', { processedVideoPath });
+  const whatsappMessageId = await sendVideoMessage(guestPhone, processedVideoPath);
 
   if (!whatsappMessageId) {
     logger.error(MODULE, 'WhatsApp video send failed');

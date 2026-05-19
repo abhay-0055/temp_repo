@@ -2,7 +2,6 @@
 
 Robot arm-powered cinematic video booth kiosk app. Guests interact via WhatsApp; operators and admins manage the booth from a desktop UI.
 
-> **Current state — Phase 15 complete + post-launch fixes + ESP32 WiFi migration + ngrok → Cloudflare Tunnel migration:** All 15 phases and all feature requirements are implemented and running end-to-end. Post-launch fixes cover: Settings layout scroll, Movement preview streaming, kiosk recording timing, video preview `file://` URL, music loop-after-reset, delivery badge pending state, FFmpeg file-size overshoot, camera launch timing, kiosk page-flow bounce, FFmpeg output standardised to 1080×1920 (9:16), logo placement mismatch, and `sendTextMessage` transient-network retry. The `seed-admin` CLI supports `create` and `list` subcommands. The ESP32 integration was migrated from USB serial to **WiFi/HTTP**. The tunnel integration was migrated from **ngrok to Cloudflare Tunnel** — `cloudflared` is now managed as a system binary child process; see the setup section below.
 ## Prerequisites
 
 | Tool | Version | Notes |
@@ -63,7 +62,7 @@ All sensitive fields are encrypted with AES-256-GCM at rest. Electron `safeStora
 
 | Device | Setup |
 |---|---|
-| Android phone (camera) | Enable USB Debugging in Developer Options; connect via USB. |
+| Android phone (camera) | Enable USB Debugging in Developer Options; connect via USB. If the "Allow USB debugging?" dialog doesn't appear on the phone, go to **Settings → Developer Options → Revoke USB debugging authorizations**, then reconnect the USB cable — this forces the authorization prompt to reappear. |
 | ESP32 + relay module | Connect ESP32 to the same local WiFi network as the kiosk computer. Flash the ESP32 firmware so it hosts an HTTP server that responds to `GET /ping` (health check) and `GET /trigger?cmd=<x>` (activates relay → triggers pre-programmed Doosan Robot arm movement). Enter the ESP32's IP address and HTTP port in **Settings → ESP32**, then click **Test Connection** to verify. |
 
 > **Developing without hardware?** Everything works except ADB recording and ESP32 movement commands. The WhatsApp flow, webhook, kiosk screens, dashboard, all settings tabs, guest list, and video pipeline can all be exercised with only the Meta and Cloudflare credentials configured.
@@ -160,3 +159,6 @@ src/
 docs/                     — full spec, wireframes, and feature specs
 ```
 
+## Detailed Documentations
+
+See the `docs` directory at project root for comprehensive specifications and wireframes.

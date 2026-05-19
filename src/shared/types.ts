@@ -61,7 +61,7 @@ export interface GuestSession {
   movementId: number;
   timestamp: string;
   videoPath: string;
-  deliveryStatus: 'success';
+  deliveryStatus: 'success' | 'failed' | 'pending';
   whatsappMessageId: string | null;
   operatorId: number | null;
   createdAt: string;
@@ -78,7 +78,7 @@ export interface GuestSessionRow {
   movementName: string;
   timestamp: string;
   videoPath: string;
-  deliveryStatus: string;
+  deliveryStatus: 'success' | 'failed' | 'pending';
   whatsappMessageId: string | null;
   createdAt: string;
 }
@@ -233,13 +233,13 @@ export interface KioskVideoPreviewPayload {
 }
 
 // ---------------------------------------------------------------------------
-// WhatsApp / ngrok credentials (FR-18)
+// WhatsApp / Cloudflare tunnel credentials (FR-18)
 // ---------------------------------------------------------------------------
 
 /**
  * Returned by WA_CONFIG_GET.
  * Sensitive fields are never returned in plaintext — only a boolean indicating
- * whether they are configured.  phoneNumberId and ngrokStaticDomain are not
+ * whether they are configured.  phoneNumberId and cfTunnelHostname are not
  * secret and are returned as-is.
  */
 export interface WhatsAppConfigDisplay {

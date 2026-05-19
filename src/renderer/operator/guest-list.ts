@@ -95,11 +95,6 @@ function escHtml(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function maskPhone(phone: string): string {
-  if (phone.length <= 8) return phone;
-  return `${phone.slice(0, 4)} *** ${phone.slice(-4)}`;
-}
-
 function formatTs(iso: string): string {
   try {
     return new Date(iso).toLocaleString();

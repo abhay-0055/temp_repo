@@ -1,7 +1,7 @@
 /**
  * WhatsApp Cloud API service.
  *
- * Outbound: sendTextMessage, sendVideoMessage (upload → send), getDeliveryStatus
+ * Outbound: sendTextMessage, sendVideoMessage (upload → send)
  * Inbound:  validateWebhookSignature, handleWebhookPayload
  *           (session service registers a handler via registerMessageHandler)
  *
@@ -49,12 +49,6 @@ interface DbWhatsAppConfig {
   phone_number_id: string | null;
   webhook_verify_token_enc: string | null;
 }
-
-// ---------------------------------------------------------------------------
-// In-memory delivery status store (populated by webhook status callbacks)
-// ---------------------------------------------------------------------------
-
-const deliveryStatuses = new Map<string, string>();
 
 // ---------------------------------------------------------------------------
 // Inbound message handler (registered by the session service)
@@ -259,19 +253,9 @@ export async function sendVideoMessage(phone: string, videoPath: string): Promis
 
 /** Called by the webhook handler when Meta delivers a status update. */
 export function updateDeliveryStatus(messageId: string, status: string): void {
-  deliveryStatuses.set(messageId, status);
   if (deliveryStatusHandler) {
     deliveryStatusHandler(messageId, status);
   }
-}
-
-/**
- * Returns the last known delivery status for a message ID.
- * Statuses come in via the POST /webhook handler — see webhook-server.ts.
- * Returns 'unknown' if no status has been received yet.
- */
-export function getDeliveryStatus(messageId: string): string {
-  return deliveryStatuses.get(messageId) ?? 'unknown';
 }
 
 // ---------------------------------------------------------------------------

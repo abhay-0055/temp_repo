@@ -1,6 +1,6 @@
 /**
  * Hardware status polling service.
- * Polls ADB, ESP32 serial port, and ngrok every 3 seconds.
+ * Polls ADB and ESP32 every 3 seconds; tunnel status is push-based via setTunnelStatus().
  * Broadcasts HW_STATUS_UPDATE to all renderer windows on each poll.
  * Logs a transition to Activity Log whenever a device disconnects.
  */
@@ -14,7 +14,7 @@ import { pingEsp32 } from './esp32-controller';
 const MODULE = 'Hardware';
 const POLL_INTERVAL_MS = 3000;
 const ADB_TIMEOUT_MS = 5000;
-// ADB is polled less frequently than ESP32/ngrok to avoid triggering USB
+// ADB is polled less frequently than ESP32 to avoid triggering USB
 // re-enumeration on Linux.  Every 5th cycle = ~15 s.
 const ADB_POLL_EVERY_N = 5;
 

@@ -70,7 +70,7 @@ function mapRow(r: DbSessionRow): GuestSessionRow {
     movementName: r.movement_name,
     timestamp: r.timestamp,
     videoPath: r.video_path,
-    deliveryStatus: r.delivery_status,
+    deliveryStatus: r.delivery_status as GuestSessionRow['deliveryStatus'],
     whatsappMessageId: r.whatsapp_message_id,
     createdAt: r.created_at,
   };
@@ -110,11 +110,6 @@ function buildWhere(filters: Omit<GuestSessionFilters, 'token' | 'page' | 'pageS
 // ---------------------------------------------------------------------------
 // PDF generation
 // ---------------------------------------------------------------------------
-
-function maskPhone(phone: string): string {
-  if (phone.length <= 8) return phone;
-  return `${phone.slice(0, 4)} *** ${phone.slice(-4)}`;
-}
 
 function escHtml(s: string): string {
   return String(s)
