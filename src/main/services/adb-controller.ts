@@ -42,6 +42,14 @@ const PULL_TIMEOUT_MS = 60_000;
  */
 let lastRecordedRemotePath: string | null = null;
 
+/**
+ * Snapshot of .mp4 paths in DCIM taken just before recording starts.
+ * Used by stopRecording() to identify the newly created video via set-diff,
+ * which is more reliable than -newer REF_FILE across Android camera apps that
+ * may reuse file handles or batch-flush moov atoms.
+ */
+let preRecordingMp4Snapshot: Set<string> = new Set();
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -89,10 +97,11 @@ export function getLastRecordedRemotePath(): string | null {
  *
  * Sequence:
  *   1. Wake the screen (KEYCODE_WAKEUP).
- *   2. Touch a reference timestamp file so stopRecording() can locate the new
- *      video afterwards.
- *   3. Launch the stock camera in VIDEO_CAPTURE mode via an Android intent.
- *   4. Wait 1.5 s for the camera UI to appear and auto-focus.
+ *   2. Force-stop the camera app so it always cold-starts in video-capture mode.
+ *   3. Snapshot existing .mp4 files in DCIM for set-diff detection in stopRecording().
+ *   4. Touch a reference timestamp file as a fallback detection method.
+ *   5. Launch the stock camera in VIDEO_CAPTURE mode via an Android intent.
+ *   6. Wait 2 s for the camera UI to appear and auto-focus (cold start).
  *
  * The caller is responsible for timing this so that it completes exactly at
  * countdown=0 — typically by sleeping (COUNTDOWN_TOTAL_MS − 1500) before
@@ -102,20 +111,48 @@ export async function openCameraForRecording(): Promise<void> {
   try {
     logger.info(MODULE, 'Opening camera app for recording');
 
-    // Reset path from any previous session.
+    // Reset state from any previous session.
     lastRecordedRemotePath = null;
+    preRecordingMp4Snapshot = new Set();
 
     // 1. Wake the screen.
     try {
       await adbExec(['shell', 'input', 'keyevent', '224'], SHELL_TIMEOUT_MS); // KEYCODE_WAKEUP
     } catch { /* non-fatal */ }
 
-    // 2. Stamp a reference file so we can locate the new video afterwards.
+    // 2. Force-stop the camera app so it always cold-starts in video-capture
+    //    mode. Without this, a second session finds the app in review-mode from
+    //    the previous recording; the first KEYCODE_CAMERA then dismisses the
+    //    review rather than starting a new recording.
+    //    Resolve the package dynamically — avoids hard-coding a device-specific name.
+    try {
+      const resolveOut = await adbExec(
+        ['shell', 'pm', 'resolve-activity', '--brief', '-a', 'android.media.action.VIDEO_CAPTURE'],
+        SHELL_TIMEOUT_MS,
+      );
+      const pkgMatch = resolveOut.match(/^([a-zA-Z][a-zA-Z0-9_.]+)\//m);
+      if (pkgMatch) {
+        await adbExec(['shell', 'am', 'force-stop', pkgMatch[1]], SHELL_TIMEOUT_MS);
+        logger.info(MODULE, 'Camera app force-stopped', { pkg: pkgMatch[1] });
+      }
+    } catch { /* non-fatal */ }
+    await new Promise<void>((resolve) => setTimeout(resolve, 500));
+
+    // 3. Snapshot existing .mp4 files so stopRecording() can find the new one
+    //    via set-diff rather than relying solely on mtime comparison.
+    try {
+      const listOut = await adbExec(['shell', 'find', '/sdcard/DCIM', '-name', '*.mp4'], SHELL_TIMEOUT_MS);
+      preRecordingMp4Snapshot = new Set(
+        listOut.trim().split('\n').map((p) => p.trim()).filter((p) => p.length > 0),
+      );
+    } catch { /* non-fatal */ }
+
+    // 4. Stamp a reference file as a fallback for mtime-based detection.
     try {
       await adbExec(['shell', 'touch', REF_FILE], SHELL_TIMEOUT_MS);
-    } catch { /* non-fatal — find fallback will use a broad time window */ }
+    } catch { /* non-fatal */ }
 
-    // 3. Open the camera app in video-capture mode.
+    // 5. Open the camera app in video-capture mode.
     try {
       await adbExec(
         ['shell', 'am', 'start', '-a', 'android.media.action.VIDEO_CAPTURE'],
@@ -123,8 +160,9 @@ export async function openCameraForRecording(): Promise<void> {
       );
     } catch { /* non-fatal */ }
 
-    // 4. Wait for the camera UI to appear and auto-focus.
-    await new Promise<void>((resolve) => setTimeout(resolve, 1500));
+    // 6. Wait for the camera UI to appear and auto-focus. Allow extra time
+    //    for the cold start that follows the force-stop above.
+    await new Promise<void>((resolve) => setTimeout(resolve, 2000));
 
     logger.success(MODULE, 'Camera app ready');
   } catch (err) {
@@ -179,22 +217,43 @@ export async function stopRecording(): Promise<void> {
     await new Promise<void>((resolve) => setTimeout(resolve, 3000));
 
     // 3. Locate the saved video.
+    //    Primary: set-diff against the pre-recording snapshot (works even when
+    //    the camera app reuses an existing activity and doesn't create a new
+    //    file entry with a fresh mtime).
+    //    Fallback: -newer REF_FILE in case the snapshot was empty or failed.
     try {
       const findOutput = await adbExec(
-        ['shell', 'find', '/sdcard/DCIM', '-name', '*.mp4', '-newer', REF_FILE],
+        ['shell', 'find', '/sdcard/DCIM', '-name', '*.mp4'],
         SHELL_TIMEOUT_MS,
       );
 
-      const paths = findOutput
+      const allPaths = findOutput
         .trim()
         .split('\n')
         .map((p) => p.trim())
         .filter((p) => p.length > 0);
 
-      if (paths.length > 0) {
-        // If somehow more than one file appeared, take the last (alphabetically
-        // latest timestamp, which camera apps embed in the filename).
-        lastRecordedRemotePath = paths[paths.length - 1];
+      // New files = those absent from the pre-recording snapshot.
+      let candidates = allPaths.filter((p) => !preRecordingMp4Snapshot.has(p));
+
+      // Fallback: if snapshot was empty or diff found nothing, try -newer REF_FILE.
+      if (candidates.length === 0 && allPaths.length > 0) {
+        try {
+          const newerOut = await adbExec(
+            ['shell', 'find', '/sdcard/DCIM', '-name', '*.mp4', '-newer', REF_FILE],
+            SHELL_TIMEOUT_MS,
+          );
+          candidates = newerOut
+            .trim()
+            .split('\n')
+            .map((p) => p.trim())
+            .filter((p) => p.length > 0);
+        } catch { /* non-fatal */ }
+      }
+
+      if (candidates.length > 0) {
+        // Camera apps embed timestamps in filenames — alphabetically last = newest.
+        lastRecordedRemotePath = candidates.sort()[candidates.length - 1];
         logger.success(MODULE, 'Camera recording stopped', { remotePath: lastRecordedRemotePath });
       } else {
         logger.error(MODULE, 'No new video file found after recording — pull will fail');

@@ -57,6 +57,14 @@ interface DbWhatsAppConfig {
 let inboundMessageHandler: ((message: InboundMessage) => void) | null = null;
 let deliveryStatusHandler: ((messageId: string, status: string) => void) | null = null;
 
+/**
+ * Deduplicates webhook deliveries. Meta uses at-least-once semantics, so the
+ * same message can arrive 2-3× within seconds. We keep the 200 most-recently
+ * seen IDs; at kiosk-level message volumes this never fills.
+ */
+const seenMessageIds = new Set<string>();
+const SEEN_MAX = 200;
+
 export function registerMessageHandler(handler: (message: InboundMessage) => void): void {
   inboundMessageHandler = handler;
   logger.info(MODULE, 'Inbound message handler registered');
@@ -167,36 +175,46 @@ export async function sendTextMessage(phone: string, text: string): Promise<stri
 // ---------------------------------------------------------------------------
 
 async function uploadVideoToMeta(videoPath: string, config: WhatsAppConfig): Promise<string | null> {
-  try {
-    const url = `${GRAPH_API_BASE}/${config.phoneNumberId}/media`;
-    const fileBuffer = fs.readFileSync(videoPath);
-    const filename = path.basename(videoPath);
+  const MAX_ATTEMPTS = 3;
+  const url = `${GRAPH_API_BASE}/${config.phoneNumberId}/media`;
+  const filename = path.basename(videoPath);
 
-    const formData = new FormData();
-    formData.append('messaging_product', 'whatsapp');
-    formData.append('type', 'video/mp4');
-    formData.append('file', new Blob([fileBuffer], { type: 'video/mp4' }), filename);
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const fileBuffer = fs.readFileSync(videoPath);
+      const formData = new FormData();
+      formData.append('messaging_product', 'whatsapp');
+      formData.append('type', 'video/mp4');
+      formData.append('file', new Blob([fileBuffer], { type: 'video/mp4' }), filename);
 
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${config.accessToken}` },
-      body: formData,
-    });
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${config.accessToken}` },
+        body: formData,
+      });
 
-    if (!response.ok) {
-      const detail = await response.text();
-      logger.error(MODULE, 'Media upload failed', { status: response.status, detail });
-      return null;
+      if (!response.ok) {
+        const detail = await response.text();
+        logger.error(MODULE, 'Media upload failed', { status: response.status, detail });
+        return null; // HTTP error from Meta — do not retry
+      }
+
+      const data = await response.json() as { id?: string };
+      const mediaId = data.id ?? null;
+      if (mediaId) logger.success(MODULE, 'Media uploaded', { mediaId });
+      return mediaId;
+    } catch (err) {
+      const msg = (err as Error).message;
+      if (attempt < MAX_ATTEMPTS) {
+        logger.warn(MODULE, `Media upload network error (attempt ${attempt}/${MAX_ATTEMPTS}) — retrying`, { error: msg });
+        await new Promise<void>((resolve) => setTimeout(resolve, 1000 * attempt));
+      } else {
+        logger.error(MODULE, 'Error uploading media', { error: msg });
+      }
     }
-
-    const data = await response.json() as { id?: string };
-    const mediaId = data.id ?? null;
-    if (mediaId) logger.success(MODULE, 'Media uploaded', { mediaId });
-    return mediaId;
-  } catch (err) {
-    logger.error(MODULE, 'Error uploading media', { error: (err as Error).message });
-    return null;
   }
+
+  return null;
 }
 
 /**
@@ -204,47 +222,60 @@ async function uploadVideoToMeta(videoPath: string, config: WhatsAppConfig): Pro
  * WhatsApp video message to phone.  Returns the Meta message ID or null.
  */
 export async function sendVideoMessage(phone: string, videoPath: string): Promise<string | null> {
-  try {
-    const config = loadConfig();
-    if (!config) {
-      logger.error(MODULE, 'Cannot send video message — credentials not configured');
-      return null;
-    }
+  const MAX_ATTEMPTS = 3;
 
-    const mediaId = await uploadVideoToMeta(videoPath, config);
-    if (!mediaId) return null;
-
-    const url = `${GRAPH_API_BASE}/${config.phoneNumberId}/messages`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${config.accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        to: phone,
-        type: 'video',
-        video: { id: mediaId },
-      }),
-    });
-
-    if (!response.ok) {
-      const detail = await response.text();
-      logger.error(MODULE, 'Video message send failed', { phone, status: response.status, detail });
-      return null;
-    }
-
-    const data = await response.json() as { messages?: Array<{ id: string }> };
-    const messageId = data.messages?.[0]?.id ?? null;
-    if (messageId) {
-      logger.success(MODULE, 'Video message sent', { phone, messageId });
-    }
-    return messageId;
-  } catch (err) {
-    logger.error(MODULE, 'Error sending video message', { phone, error: (err as Error).message });
+  const config = loadConfig();
+  if (!config) {
+    logger.error(MODULE, 'Cannot send video message — credentials not configured');
     return null;
   }
+
+  const mediaId = await uploadVideoToMeta(videoPath, config);
+  if (!mediaId) return null;
+
+  const url = `${GRAPH_API_BASE}/${config.phoneNumberId}/messages`;
+  const body = JSON.stringify({
+    messaging_product: 'whatsapp',
+    to: phone,
+    type: 'video',
+    video: { id: mediaId },
+  });
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${config.accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body,
+      });
+
+      if (!response.ok) {
+        const detail = await response.text();
+        logger.error(MODULE, 'Video message send failed', { phone, status: response.status, detail });
+        return null; // HTTP error from Meta — do not retry
+      }
+
+      const data = await response.json() as { messages?: Array<{ id: string }> };
+      const messageId = data.messages?.[0]?.id ?? null;
+      if (messageId) {
+        logger.success(MODULE, 'Video message sent', { phone, messageId });
+      }
+      return messageId;
+    } catch (err) {
+      const msg = (err as Error).message;
+      if (attempt < MAX_ATTEMPTS) {
+        logger.warn(MODULE, `Video message network error (attempt ${attempt}/${MAX_ATTEMPTS}) — retrying`, { phone, error: msg });
+        await new Promise<void>((resolve) => setTimeout(resolve, 1000 * attempt));
+      } else {
+        logger.error(MODULE, 'Error sending video message', { phone, error: msg });
+      }
+    }
+  }
+
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -313,6 +344,17 @@ export function handleWebhookPayload(payload: MetaWebhookPayload): void {
 
       // Inbound messages
       for (const msg of value.messages ?? []) {
+        // Skip duplicate webhook deliveries (Meta sends each event at least once).
+        if (seenMessageIds.has(msg.id)) {
+          logger.warn(MODULE, 'Duplicate webhook message ignored', { messageId: msg.id });
+          continue;
+        }
+        seenMessageIds.add(msg.id);
+        // Evict the oldest entry when the set grows beyond SEEN_MAX.
+        if (seenMessageIds.size > SEEN_MAX) {
+          seenMessageIds.delete(seenMessageIds.values().next().value as string);
+        }
+
         const inbound: InboundMessage = {
           from: msg.from,
           messageId: msg.id,

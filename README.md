@@ -58,14 +58,54 @@ Click **Save & Reconnect**. The Tunnel Status badge turns green and the read-onl
 
 All sensitive fields are encrypted with AES-256-GCM at rest. Electron `safeStorage` (OS keychain) is used when available; on systems without GNOME Keyring / KWallet a random 32-byte key is generated once and stored in the `userData` directory (`~/.config/videobooth/.enc_key`, mode 0600).
 
-### 4. Hardware
-
-| Device | Setup |
-|---|---|
-| Android phone (camera) | Enable USB Debugging in Developer Options; connect via USB. If the "Allow USB debugging?" dialog doesn't appear on the phone, go to **Settings → Developer Options → Revoke USB debugging authorizations**, then reconnect the USB cable — this forces the authorization prompt to reappear. |
-| ESP32 + relay module | Connect ESP32 to the same local WiFi network as the kiosk computer. Flash the ESP32 firmware so it hosts an HTTP server that responds to `GET /ping` (health check) and `GET /trigger?cmd=<x>` (activates relay → triggers pre-programmed Doosan Robot arm movement). Enter the ESP32's IP address and HTTP port in **Settings → ESP32**, then click **Test Connection** to verify. |
-
 > **Developing without hardware?** Everything works except ADB recording and ESP32 movement commands. The WhatsApp flow, webhook, kiosk screens, dashboard, all settings tabs, guest list, and video pipeline can all be exercised with only the Meta and Cloudflare credentials configured.
+
+---
+
+## Hardware setup
+
+### 1. Android phone (camera)
+
+Enable USB Debugging in Developer Options; connect via USB. If the "Allow USB debugging?" dialog doesn't appear on the phone, go to **Settings → Developer Options → Revoke USB debugging authorizations**, then reconnect the USB cable — this forces the authorization prompt to reappear.
+
+### 2. ESP32 + relay module
+
+Connect the ESP32 to the same local WiFi network as the kiosk computer. Flash the firmware so it hosts an HTTP server that responds to `GET /ping` (health check) and `GET /trigger?cmd=<x>` (activates relay → triggers pre-programmed Doosan Robot arm movement). Enter the ESP32's IP address and HTTP port in **Settings → ESP32**, then click **Test Connection** to verify.
+
+#### Flashing the ESP32 firmware (May 2026)
+
+> Board support and IDE versions change over time — verify against the latest Espressif and Arduino docs if anything below looks stale.
+
+1. **Install Arduino IDE 2.x** from [arduino.cc/en/software](https://www.arduino.cc/en/software)
+
+2. **Add ESP32 board support:**
+   - File → Preferences → paste into "Additional boards manager URLs":
+     ```
+     https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+     ```
+   - Tools → Board → Boards Manager → search `esp32` → install **esp32 by Espressif Systems**
+
+3. **Select board and port:**
+   - Tools → Board → esp32 → **ESP32 Dev Module**
+   - Tools → Port → select the port your ESP32 is on (`/dev/ttyUSB0` on Linux, `COMx` on Windows)
+
+4. **Linux only — fix upload permission** (one-time setup):
+   ```bash
+   sudo usermod -aG dialout $USER
+   # Log out and log back in for the change to take effect
+   ```
+
+5. **Paste the firmware sketch** from `docs/esp32-firmware/sketch.ino`, fill in your WiFi SSID and password, then click **Upload**.
+
+6. **Get the ESP32's IP:** Open Tools → Serial Monitor at **115200 baud**, press the ESP32 reset button. The assigned IP prints on boot (e.g. `192.168.1.47`).
+
+7. **Verify from any device on the same network:**
+   ```bash
+   curl http://<esp32-ip>/ping          # should return: OK
+   curl "http://<esp32-ip>/trigger?cmd=TEST"   # should return: OK and blink the onboard LED 3×
+   ```
+
+8. **Configure in the kiosk app:** Settings → ESP32 → Host = `<esp32-ip>`, Port = `80` → Save → **Test Connection**.
 
 ---
 

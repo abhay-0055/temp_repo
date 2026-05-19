@@ -48,10 +48,13 @@ const TRIGGER_WORD = 'hello_photobooth';
 const COUNTDOWN_TOTAL_MS = 6_000;
 
 /**
- * Time (ms) for the camera app to open and stabilise after am-start.
- * openCameraForRecording() waits this long internally.
+ * Time (ms) budget for openCameraForRecording() to complete.
+ * Covers: force-stop (~700 ms) + am-start + 2 s stabilise wait.
+ * The session manager sleeps (COUNTDOWN_TOTAL_MS − CAMERA_OPEN_MS) before
+ * calling openCameraForRecording(), so this value determines when during the
+ * kiosk countdown the camera starts opening.
  */
-const CAMERA_OPEN_MS = 1_500;
+const CAMERA_OPEN_MS = 3_500;
 
 /**
  * How long the kiosk Video Preview screen is shown before auto-resetting (ms).
@@ -374,17 +377,15 @@ async function handleMovementSelection(input: string): Promise<void> {
   const countdownPayload: KioskCountdownStartPayload = { movementName: chosen.name };
   emitToKiosk(IpcChannels.KIOSK_COUNTDOWN_START, countdownPayload);
 
-  // ESP32: start arm movement command
-  await sendCommand(chosen.serialCommand);
-
   // Open the camera app while the countdown is still running.
   // Sleep until CAMERA_OPEN_MS before countdown=0, then open the camera so it
   // is fully ready by the time the countdown reaches 0.
   await sleep(COUNTDOWN_TOTAL_MS - CAMERA_OPEN_MS);
   await openCameraForRecording(); // wakes screen + launches camera + 1.5 s stabilise
 
-  // Countdown has now reached 0.  Show the recording indicator and press the
-  // shutter in the same tick so camera starts exactly at countdown=0.
+  // Countdown has now reached 0.  Start ESP32, show the recording indicator,
+  // and press the shutter all in the same tick.
+  await sendCommand(chosen.serialCommand);
   const event = getActiveEvent();
   const recordingDurationS = event?.recordingDurationS ?? 8;
   const recordingPayload: KioskRecordingStartPayload = { durationS: recordingDurationS };
@@ -419,7 +420,7 @@ async function runPostRecording(event: Event | null): Promise<void> {
     event = getActiveEvent();
     if (!event) {
       logger.error(MODULE, 'Cannot process video — no active event');
-      await resetSession();
+      await resetSessionWithError('Recording failed — please ask the operator for help.');
       return;
     }
   }
@@ -433,7 +434,7 @@ async function runPostRecording(event: Event | null): Promise<void> {
   const remoteVideoPath = getLastRecordedRemotePath();
   if (!remoteVideoPath) {
     logger.error(MODULE, 'No remote video path recorded — camera may not have saved a file');
-    await resetSession();
+    await resetSessionWithError('Camera did not save a video — please ask the operator for help.');
     return;
   }
 
@@ -441,7 +442,7 @@ async function runPostRecording(event: Event | null): Promise<void> {
 
   if (!fs.existsSync(rawVideoPath)) {
     logger.error(MODULE, 'Raw video not found after pull — session failed', { rawVideoPath });
-    await resetSession();
+    await resetSessionWithError('Video transfer failed — please ask the operator for help.');
     return;
   }
 
@@ -452,7 +453,7 @@ async function runPostRecording(event: Event | null): Promise<void> {
     session.processedVideoPath = processedVideoPath;
   } catch (err) {
     logger.error(MODULE, 'FFmpeg pipeline failed — session failed', { error: (err as Error).message });
-    await resetSession();
+    await resetSessionWithError('Video processing failed — please ask the operator for help.');
     return;
   }
 
@@ -530,6 +531,19 @@ async function resetSession(): Promise<void> {
   emitToKiosk(IpcChannels.KIOSK_SCREEN_CHANGE, { screen: 'qr-home' });
   session = null;
   logger.info(MODULE, 'Session reset — state → idle');
+}
+
+/** Show the kiosk error screen for VIDEO_DISPLAY_DURATION_MS then reset. */
+async function resetSessionWithError(errorMessage: string): Promise<void> {
+  const errorPayload: KioskVideoPreviewPayload = {
+    videoPath: '',
+    guestName: session?.guestName ?? '',
+    deliveryStatus: 'error',
+    errorMessage,
+  };
+  emitToKiosk(IpcChannels.KIOSK_VIDEO_PREVIEW, errorPayload);
+  await sleep(VIDEO_DISPLAY_DURATION_MS);
+  await resetSession();
 }
 
 // ---------------------------------------------------------------------------
