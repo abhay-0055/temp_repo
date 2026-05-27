@@ -294,6 +294,14 @@ async function handleTrigger(phone: string): Promise<void> {
     return;
   }
 
+  // Send the welcome message BEFORE creating the session. If WhatsApp is down
+  // the guest never receives the prompt, so we should not lock the booth.
+  const messageId = await sendTextMessage(phone, 'Welcome! What is your name?');
+  if (!messageId) {
+    logger.error(MODULE, 'Failed to send welcome message — session not started', { phone });
+    return;
+  }
+
   session = {
     state: 'awaiting_name',
     guestPhone: phone,
@@ -305,7 +313,6 @@ async function handleTrigger(phone: string): Promise<void> {
   };
 
   logger.info(MODULE, 'Session started — awaiting name', { phone, eventId: event.id });
-  await sendTextMessage(phone, 'Welcome! What is your name?');
 }
 
 async function handleName(name: string): Promise<void> {
@@ -345,68 +352,75 @@ async function handleName(name: string): Promise<void> {
 async function handleMovementSelection(input: string): Promise<void> {
   if (!session) return;
 
-  const movements = getEventMovements(session.eventId);
+  try {
+    const movements = getEventMovements(session.eventId);
 
-  // Accept number (1-based) or exact movement name (case-insensitive)
-  const idx = parseInt(input.trim(), 10) - 1;
-  let chosen = Number.isInteger(idx) && idx >= 0 ? movements[idx] ?? null : null;
-  if (!chosen) {
-    const lower = input.trim().toLowerCase();
-    chosen = movements.find((m) => m.name.toLowerCase() === lower) ?? null;
-  }
+    // Accept number (1-based) or exact movement name (case-insensitive)
+    const idx = parseInt(input.trim(), 10) - 1;
+    let chosen = Number.isInteger(idx) && idx >= 0 ? movements[idx] ?? null : null;
+    if (!chosen) {
+      const lower = input.trim().toLowerCase();
+      chosen = movements.find((m) => m.name.toLowerCase() === lower) ?? null;
+    }
 
-  if (!chosen) {
-    const list = movements.map((m, i) => `${i + 1}. ${m.name}`).join('\n');
+    if (!chosen) {
+      const list = movements.map((m, i) => `${i + 1}. ${m.name}`).join('\n');
+      await sendTextMessage(
+        session.guestPhone,
+        `Please reply with a number from the list:\n${list}`,
+      );
+      return;
+    }
+
+    session.movement = { id: chosen.id, name: chosen.name, serialCommand: chosen.serialCommand };
+    session.state = 'recording';
+    logger.info(MODULE, 'Movement selected', { movement: chosen.name });
+
     await sendTextMessage(
       session.guestPhone,
-      `Please reply with a number from the list:\n${list}`,
+      `Great choice! Get ready — stand in the spot. Recording starts in a few seconds! 🎬`,
     );
-    return;
+
+    // Kiosk: Get Ready / Countdown screen
+    const countdownPayload: KioskCountdownStartPayload = { movementName: chosen.name };
+    emitToKiosk(IpcChannels.KIOSK_COUNTDOWN_START, countdownPayload);
+
+    // Open the camera app while the countdown is still running.
+    // Sleep until CAMERA_OPEN_MS before countdown=0, then open the camera so it
+    // is fully ready by the time the countdown reaches 0.
+    await sleep(COUNTDOWN_TOTAL_MS - CAMERA_OPEN_MS);
+    await openCameraForRecording(); // wakes screen + launches camera + 1.5 s stabilise
+
+    // Countdown has now reached 0.  Start ESP32, show the recording indicator,
+    // and press the shutter all in the same tick.
+    await sendCommand(chosen.serialCommand);
+    const event = getActiveEvent();
+    const recordingDurationS = event?.recordingDurationS ?? 8;
+    const recordingPayload: KioskRecordingStartPayload = { durationS: recordingDurationS };
+    emitToKiosk(IpcChannels.KIOSK_RECORDING_START, recordingPayload);
+
+    await startRecording(); // presses KEYCODE_CAMERA — camera app must already be open
+    logger.info(MODULE, 'ADB recording started');
+
+    // Hold for the recording duration
+    await sleep(recordingDurationS * 1_000);
+
+    // Stop ADB and return ESP32 arm to home
+    await stopRecording();
+    logger.info(MODULE, 'ADB recording stopped');
+    await sendCommand(chosen.serialCommand); // stop command; ESP32 firmware uses same string for home
+    logger.info(MODULE, 'ESP32 stop command sent');
+
+    session.state = 'processing';
+    logger.info(MODULE, 'State → processing');
+
+    await runPostRecording(event);
+  } catch (err) {
+    logger.error(MODULE, 'Unexpected error in recording phase — force-resetting session', {
+      error: (err as Error).message,
+    });
+    await safeResetSession('Sorry, something went wrong during your recording. Please ask the operator for help.');
   }
-
-  session.movement = { id: chosen.id, name: chosen.name, serialCommand: chosen.serialCommand };
-  session.state = 'recording';
-  logger.info(MODULE, 'Movement selected', { movement: chosen.name });
-
-  await sendTextMessage(
-    session.guestPhone,
-    `Great choice! Get ready — stand in the spot. Recording starts in a few seconds! 🎬`,
-  );
-
-  // Kiosk: Get Ready / Countdown screen
-  const countdownPayload: KioskCountdownStartPayload = { movementName: chosen.name };
-  emitToKiosk(IpcChannels.KIOSK_COUNTDOWN_START, countdownPayload);
-
-  // Open the camera app while the countdown is still running.
-  // Sleep until CAMERA_OPEN_MS before countdown=0, then open the camera so it
-  // is fully ready by the time the countdown reaches 0.
-  await sleep(COUNTDOWN_TOTAL_MS - CAMERA_OPEN_MS);
-  await openCameraForRecording(); // wakes screen + launches camera + 1.5 s stabilise
-
-  // Countdown has now reached 0.  Start ESP32, show the recording indicator,
-  // and press the shutter all in the same tick.
-  await sendCommand(chosen.serialCommand);
-  const event = getActiveEvent();
-  const recordingDurationS = event?.recordingDurationS ?? 8;
-  const recordingPayload: KioskRecordingStartPayload = { durationS: recordingDurationS };
-  emitToKiosk(IpcChannels.KIOSK_RECORDING_START, recordingPayload);
-
-  await startRecording(); // presses KEYCODE_CAMERA — camera app must already be open
-  logger.info(MODULE, 'ADB recording started');
-
-  // Hold for the recording duration
-  await sleep(recordingDurationS * 1_000);
-
-  // Stop ADB and return ESP32 arm to home
-  await stopRecording();
-  logger.info(MODULE, 'ADB recording stopped');
-  await sendCommand(chosen.serialCommand); // stop command; ESP32 firmware uses same string for home
-  logger.info(MODULE, 'ESP32 stop command sent');
-
-  session.state = 'processing';
-  logger.info(MODULE, 'State → processing');
-
-  await runPostRecording(event);
 }
 
 // ---------------------------------------------------------------------------
@@ -416,110 +430,117 @@ async function handleMovementSelection(input: string): Promise<void> {
 async function runPostRecording(event: Event | null): Promise<void> {
   if (!session) return;
 
-  if (!event) {
-    event = getActiveEvent();
+  try {
     if (!event) {
-      logger.error(MODULE, 'Cannot process video — no active event');
-      await resetSessionWithError('Recording failed — please ask the operator for help.');
+      event = getActiveEvent();
+      if (!event) {
+        logger.error(MODULE, 'Cannot process video — no active event');
+        await resetSessionWithError('Recording failed — please ask the operator for help.');
+        return;
+      }
+    }
+
+    // Pull raw video from device
+    const videoDir = getVideoDir(event);
+    const safePhone = session.guestPhone.replace(/\D/g, '');
+    const rawVideoPath = path.join(videoDir, `${Date.now()}_${safePhone}_raw.mp4`);
+    session.rawVideoPath = rawVideoPath;
+
+    const remoteVideoPath = getLastRecordedRemotePath();
+    if (!remoteVideoPath) {
+      logger.error(MODULE, 'No remote video path recorded — camera may not have saved a file');
+      await resetSessionWithError('Camera did not save a video — please ask the operator for help.');
       return;
     }
-  }
 
-  // Pull raw video from device
-  const videoDir = getVideoDir(event);
-  const safePhone = session.guestPhone.replace(/\D/g, '');
-  const rawVideoPath = path.join(videoDir, `${Date.now()}_${safePhone}_raw.mp4`);
-  session.rawVideoPath = rawVideoPath;
+    await pullVideo(remoteVideoPath, rawVideoPath);
 
-  const remoteVideoPath = getLastRecordedRemotePath();
-  if (!remoteVideoPath) {
-    logger.error(MODULE, 'No remote video path recorded — camera may not have saved a file');
-    await resetSessionWithError('Camera did not save a video — please ask the operator for help.');
-    return;
-  }
-
-  await pullVideo(remoteVideoPath, rawVideoPath);
-
-  if (!fs.existsSync(rawVideoPath)) {
-    logger.error(MODULE, 'Raw video not found after pull — session failed', { rawVideoPath });
-    await resetSessionWithError('Video transfer failed — please ask the operator for help.');
-    return;
-  }
-
-  // FR-07: FFmpeg pipeline
-  let processedVideoPath: string;
-  try {
-    processedVideoPath = await processVideo(rawVideoPath, event);
-    session.processedVideoPath = processedVideoPath;
-  } catch (err) {
-    logger.error(MODULE, 'FFmpeg pipeline failed — session failed', { error: (err as Error).message });
-    await resetSessionWithError('Video processing failed — please ask the operator for help.');
-    return;
-  }
-
-  const { guestName, guestPhone, movement, eventId } = session;
-  if (!movement) {
-    logger.error(MODULE, 'No movement on session after processing — session failed');
-    await resetSession();
-    return;
-  }
-
-  // Convert to a file:// URL so the Electron renderer can load it as a media source.
-  const videoFileUrl = pathToFileURL(processedVideoPath).href;
-
-  // Kiosk: Video Preview screen — show video immediately with pending status
-  const pendingKioskPayload: KioskVideoPreviewPayload = {
-    videoPath: videoFileUrl,
-    guestName,
-    deliveryStatus: 'pending',
-  };
-  emitToKiosk(IpcChannels.KIOSK_VIDEO_PREVIEW, pendingKioskPayload);
-
-  // FR-08: Send video via WhatsApp; kiosk already showing; file already on disk.
-  logger.success(MODULE, 'Video saved to event directory', { processedVideoPath });
-  const whatsappMessageId = await sendVideoMessage(guestPhone, processedVideoPath);
-
-  if (!whatsappMessageId) {
-    logger.error(MODULE, 'WhatsApp video send failed');
-  }
-
-  // Wait for delivery confirmation from Meta webhook
-  let deliveryConfirmed = false;
-  if (whatsappMessageId) {
-    deliveryConfirmed = await waitForDelivery(whatsappMessageId);
-  }
-
-  // Emit delivery status to kiosk overlay immediately on result (FR-10)
-  const finalKioskPayload: KioskVideoPreviewPayload = {
-    videoPath: videoFileUrl,
-    guestName,
-    deliveryStatus: deliveryConfirmed ? 'success' : 'error',
-    ...(!deliveryConfirmed && { errorMessage: 'WhatsApp delivery failed' }),
-  };
-  emitToKiosk(IpcChannels.KIOSK_VIDEO_PREVIEW, finalKioskPayload);
-
-  // FR-09: write DB record only after confirmed delivery
-  if (deliveryConfirmed && whatsappMessageId) {
-    try {
-      writeGuestSessionRecord({
-        guestName,
-        guestPhone,
-        eventId,
-        movementId: movement.id,
-        videoPath: processedVideoPath,
-        whatsappMessageId,
-      });
-      logger.success(MODULE, 'Guest session record written', { guestName, guestPhone });
-    } catch (err) {
-      logger.error(MODULE, 'Failed to write guest session record', { error: (err as Error).message });
+    if (!fs.existsSync(rawVideoPath)) {
+      logger.error(MODULE, 'Raw video not found after pull — session failed', { rawVideoPath });
+      await resetSessionWithError('Video transfer failed — please ask the operator for help.');
+      return;
     }
-  } else {
-    logger.error(MODULE, 'Delivery not confirmed — no DB record written', { guestName, guestPhone });
-  }
 
-  // Display period before resetting (kiosk auto-reset countdown is 8 s)
-  await sleep(VIDEO_DISPLAY_DURATION_MS);
-  await resetSession();
+    // FR-07: FFmpeg pipeline — failure resets session but does not abort delivery attempt
+    let processedVideoPath: string;
+    try {
+      processedVideoPath = await processVideo(rawVideoPath, event);
+      session.processedVideoPath = processedVideoPath;
+    } catch (err) {
+      logger.error(MODULE, 'FFmpeg pipeline failed', { error: (err as Error).message });
+      await resetSessionWithError('Video processing failed — please ask the operator for help.');
+      return;
+    }
+
+    const { guestName, guestPhone, movement, eventId } = session;
+    if (!movement) {
+      logger.error(MODULE, 'No movement on session after processing — session failed');
+      await resetSession();
+      return;
+    }
+
+    // Convert to a file:// URL so the Electron renderer can load it as a media source.
+    const videoFileUrl = pathToFileURL(processedVideoPath).href;
+
+    // Kiosk: Video Preview screen — show video immediately with pending status
+    const pendingKioskPayload: KioskVideoPreviewPayload = {
+      videoPath: videoFileUrl,
+      guestName,
+      deliveryStatus: 'pending',
+    };
+    emitToKiosk(IpcChannels.KIOSK_VIDEO_PREVIEW, pendingKioskPayload);
+
+    // FR-08: Send video via WhatsApp; kiosk already showing; file already on disk.
+    logger.success(MODULE, 'Video saved to event directory', { processedVideoPath });
+    const whatsappMessageId = await sendVideoMessage(guestPhone, processedVideoPath);
+
+    if (!whatsappMessageId) {
+      logger.error(MODULE, 'WhatsApp video send failed');
+    }
+
+    // Wait for delivery confirmation from Meta webhook
+    let deliveryConfirmed = false;
+    if (whatsappMessageId) {
+      deliveryConfirmed = await waitForDelivery(whatsappMessageId);
+    }
+
+    // Emit delivery status to kiosk overlay immediately on result (FR-10)
+    const finalKioskPayload: KioskVideoPreviewPayload = {
+      videoPath: videoFileUrl,
+      guestName,
+      deliveryStatus: deliveryConfirmed ? 'success' : 'error',
+      ...(!deliveryConfirmed && { errorMessage: 'WhatsApp delivery failed' }),
+    };
+    emitToKiosk(IpcChannels.KIOSK_VIDEO_PREVIEW, finalKioskPayload);
+
+    // FR-09: write DB record only after confirmed delivery
+    if (deliveryConfirmed && whatsappMessageId) {
+      try {
+        writeGuestSessionRecord({
+          guestName,
+          guestPhone,
+          eventId,
+          movementId: movement.id,
+          videoPath: processedVideoPath,
+          whatsappMessageId,
+        });
+        logger.success(MODULE, 'Guest session record written', { guestName, guestPhone });
+      } catch (err) {
+        logger.error(MODULE, 'Failed to write guest session record', { error: (err as Error).message });
+      }
+    } else {
+      logger.error(MODULE, 'Delivery not confirmed — no DB record written', { guestName, guestPhone });
+    }
+
+    // Display period before resetting (kiosk auto-reset countdown is 8 s)
+    await sleep(VIDEO_DISPLAY_DURATION_MS);
+    await resetSession();
+  } catch (err) {
+    logger.error(MODULE, 'Unexpected error in post-recording pipeline — force-resetting session', {
+      error: (err as Error).message,
+    });
+    await safeResetSession('Sorry, something went wrong processing your video. Please ask the operator for help.');
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -533,13 +554,43 @@ async function resetSession(): Promise<void> {
   logger.info(MODULE, 'Session reset — state → idle');
 }
 
-/** Show the kiosk error screen for VIDEO_DISPLAY_DURATION_MS then reset. */
-async function resetSessionWithError(errorMessage: string): Promise<void> {
+/**
+ * Force-reset the session regardless of current state. Clears session first
+ * so it is always freed even if the notification steps below throw. Sends an
+ * optional WhatsApp message to the guest (best-effort, never throws).
+ */
+async function safeResetSession(guestMessage?: string): Promise<void> {
+  const phone = session?.guestPhone;
+  // Clear first — this must succeed even if everything else fails.
+  session = null;
+  try {
+    emitToKiosk(IpcChannels.KIOSK_SCREEN_CHANGE, { screen: 'qr-home' });
+  } catch { /* non-fatal */ }
+  if (phone && guestMessage) {
+    sendTextMessage(phone, guestMessage).catch(() => {});
+  }
+  logger.info(MODULE, 'Session force-reset — state → idle');
+}
+
+/**
+ * Show the kiosk error screen for VIDEO_DISPLAY_DURATION_MS, notify the guest
+ * via WhatsApp, then reset. kioskMessage is shown on the kiosk; guestMessage
+ * is sent to the guest's phone (defaults to a generic apology).
+ */
+async function resetSessionWithError(
+  kioskMessage: string,
+  guestMessage = 'Sorry, there was a problem with your recording. Please ask the operator for assistance.',
+): Promise<void> {
+  const phone = session?.guestPhone;
+  if (phone) {
+    // Fire-and-forget — delivery failure must not block the kiosk reset.
+    sendTextMessage(phone, guestMessage).catch(() => {});
+  }
   const errorPayload: KioskVideoPreviewPayload = {
     videoPath: '',
     guestName: session?.guestName ?? '',
     deliveryStatus: 'error',
-    errorMessage,
+    errorMessage: kioskMessage,
   };
   emitToKiosk(IpcChannels.KIOSK_VIDEO_PREVIEW, errorPayload);
   await sleep(VIDEO_DISPLAY_DURATION_MS);
@@ -599,6 +650,12 @@ export function initSessionManager(): void {
       logger.error(MODULE, 'Unhandled error in message handler', {
         error: (err as Error).message,
       });
+      // Last-resort safety net: if a session is still active after an uncaught
+      // rejection, force-reset so the booth never stays permanently busy.
+      if (session) {
+        safeResetSession('Sorry, something went wrong. Please ask the operator for help.')
+          .catch(() => { session = null; });
+      }
     });
   });
 

@@ -451,7 +451,7 @@
     .log-ts {
       font-family: monospace;
       font-size: 11px;
-      color: #555;
+      color: #777;
       flex-shrink: 0;
       white-space: nowrap;
     }
@@ -490,7 +490,7 @@
       align-items: center;
       justify-content: center;
       height: 100%;
-      color: #333;
+      color: #666;
       font-size: 13px;
     }
 
@@ -651,7 +651,7 @@
 
     /* Empty / error cells */
     .gl-cell-empty {
-      color: #444;
+      color: #777;
       font-size: 13px;
       padding: 32px;
       text-align: center;
@@ -984,7 +984,7 @@
     }
 
     .asset-empty {
-      color: #444;
+      color: #777;
       font-size: 13px;
       padding: 16px 0;
     }
@@ -1002,7 +1002,7 @@
     .asset-music-icon {
       font-size: 16px;
       flex-shrink: 0;
-      color: #555;
+      color: #777;
     }
 
     .asset-music-name {
@@ -1029,7 +1029,7 @@
 
     .asset-info-note {
       font-size: 12px;
-      color: #444;
+      color: #777;
       line-height: 1.55;
       border-top: 1px solid #1e1e1e;
       padding-top: 12px;
@@ -1067,7 +1067,7 @@
       padding: 2px 7px;
     }
     .mv-badge-yes  { background: #14532d; border: 1px solid #16a34a; color: #4ade80; }
-    .mv-badge-none { color: #444; }
+    .mv-badge-none { color: #777; }
 
     /* Form preview area */
     .mv-preview-section {
@@ -1084,7 +1084,7 @@
 
     .mv-preview-note {
       font-size: 11px;
-      color: #555;
+      color: #777;
     }
 
     #mv-preview-area {
@@ -1122,7 +1122,7 @@
 
     .mv-preview-note-inline {
       font-size: 10px;
-      color: #555;
+      color: #777;
     }
 
     /* Loaded media */
@@ -1220,7 +1220,7 @@
     .ev-list-empty {
       padding: 16px;
       font-size: 12px;
-      color: #444;
+      color: #777;
       text-align: center;
       line-height: 1.5;
     }
@@ -1256,7 +1256,7 @@
       flex-shrink: 0;
     }
     .ev-badge-active   { background: #14532d; color: #4ade80; }
-    .ev-badge-inactive { background: #1f1f1f; color: #555; }
+    .ev-badge-inactive { background: #1f1f1f; color: #777; }
 
     .ev-right-col {
       flex: 1;
@@ -1303,7 +1303,7 @@
     .ev-form-sublabel {
       font-size: 11px;
       font-weight: 600;
-      color: #555;
+      color: #777;
       text-transform: uppercase;
       letter-spacing: 0.7px;
     }
@@ -1340,7 +1340,7 @@
       background: none;
       border: 1px solid #2a2a2a;
       border-radius: 8px;
-      color: #555;
+      color: #777;
       font-size: 10px;
       font-weight: 700;
       cursor: pointer;
@@ -1372,7 +1372,7 @@
 
     .ev-canvas { display: block; cursor: default; }
 
-    .ev-canvas-hint { font-size: 11px; color: #383838; text-align: center; }
+    .ev-canvas-hint { font-size: 11px; color: #888; text-align: center; }
 
     /* Right panel: LOGO PLACEMENT controls + Save/Cancel */
     .ev-logo-panel {
@@ -1389,7 +1389,7 @@
     .ev-logo-panel-title {
       font-size: 11px;
       font-weight: 600;
-      color: #555;
+      color: #777;
       text-transform: uppercase;
       letter-spacing: 0.7px;
       flex-shrink: 0;
@@ -1408,7 +1408,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #333;
+      color: #666;
       font-size: 13px;
     }
 
@@ -1437,7 +1437,7 @@
       align-items: flex-start;
     }
 
-    .ev-slug-preview { font-size: 12px; color: #444; }
+    .ev-slug-preview { font-size: 12px; color: #777; }
     .ev-slug-preview span { color: #777; font-family: monospace; }
 
     .ev-select {
@@ -1454,7 +1454,7 @@
 
     /* Movements — numbered dropdown rows */
     .ev-movements-list { display: flex; flex-direction: column; gap: 8px; }
-    .ev-movements-empty { font-size: 12px; color: #444; }
+    .ev-movements-empty { font-size: 12px; color: #777; }
 
     .ev-mv-row { display: flex; align-items: center; gap: 10px; }
     .ev-mv-label { flex: 0 0 92px; font-size: 13px; color: #888; white-space: nowrap; }
@@ -1468,7 +1468,7 @@
       background: none;
       border: 1px solid #2a2a2a;
       border-radius: 4px;
-      color: #555;
+      color: #777;
       font-size: 12px;
       padding: 4px 4px;
       cursor: pointer;
@@ -1620,7 +1620,7 @@
 
     .wa-field-note {
       font-size: 11px;
-      color: #555;
+      color: #777;
     }
 
     .wa-url-note {
@@ -2485,10 +2485,13 @@
               WiFi config is stored in the local SQLite database.
               Changes take effect on the next session command — no app restart required.
             </div>
-            <div class="wa-bottom-right">
+            <div class="wa-bottom-right" style="flex-direction:column;align-items:flex-end;gap:4px">
               <div id="esp32-message" class="wa-message"></div>
-              <button id="esp32-test-btn" class="wa-copy-btn" type="button">Test Connection</button>
-              <button id="esp32-save-btn" class="wa-save-btn" type="button">Save</button>
+              <div style="display:flex;flex-direction:row;gap:8px">
+                <button id="esp32-test-btn" class="wa-copy-btn" type="button">Test Connection</button>
+                <button id="esp32-save-btn" class="wa-save-btn" type="button">Save</button>
+              </div>
+              <span style="font-size:11px;color:#888">Save changes before testing connection</span>
             </div>
           </div>
 

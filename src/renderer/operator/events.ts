@@ -542,7 +542,7 @@ function evDrawCanvasNow(): void {
   ctx.strokeRect(0.5, 0.5, cssW - 1, cssH - 1);
 
   // Resolution label
-  ctx.fillStyle = '#262626';
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
   ctx.font = '10px monospace';
   ctx.fillText('1080 × 1920', 6, cssH - 6);
 
@@ -567,7 +567,7 @@ function evDrawCanvasNow(): void {
       ctx.fillStyle = logo.path ? c.fill : 'rgba(255,255,255,0.03)';
       ctx.fillRect(x, y, w, h);
       // Label
-      ctx.fillStyle = logo.path ? c.text : '#2e2e2e';
+      ctx.fillStyle = logo.path ? c.text : 'rgba(255,255,255,0.25)';
       ctx.font = `bold 12px sans-serif`;
       ctx.fillText(logo.path ? `Logo ${i + 1} (loading…)` : `Logo ${i + 1} (none)`, x + 5, y + 16);
     }
